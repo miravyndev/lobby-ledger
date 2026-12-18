@@ -1,0 +1,191 @@
+name: build
+
+# Builds Lobby Ledger (لابی حساب) — universal APK + one per ABI — with Flutter
+# stable and JDK 17, runs the unit tests first, checks the APKs with
+# scripts/verify_apks.py, then publishes them to the v0.1.0 release.
+#
+# The source tree lives in this repository. A guarded bootstrap step only falls
+# back to lobby-ledger-source.zip on the release when the checkout has no source
+# yet, commits that tree to main once, and every later run builds from git.
+#
+# ABIs: Flutter ships engines for armeabi-v7a, arm64-v8a and x86_64 only
+# (32-bit x86 was dropped in Flutter 3.35), so those are the split APKs.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: lobby-ledger-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_CHANNEL: stable
+  RELEASE_TAG: v0.1.0
+  SOURCE_TAG: v0.1.0
+  SPLIT_ABIS: arm64-v8a armeabi-v7a x86_64
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use repository source (seed from the release zip only if missing)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f pubspec.yaml ] && [ -d lib ] && [ -d android ]; then
+            echo "Building from the checked-out repository source."
+            exit 0
+          fi
+          echo "Source tree is not in the checkout; unpacking the $SOURCE_TAG lobby-ledger-source.zip."
+          rm -rf /tmp/ll-src && mkdir -p /tmp/ll-src/unpacked
+          gh release download "$SOURCE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "lobby-ledger-source.zip" --dir /tmp/ll-src --clobber
+          unzip -q /tmp/ll-src/lobby-ledger-source.zip -d /tmp/ll-src/unpacked
+          cp -a /tmp/ll-src/unpacked/. .
+          find . -path ./.git -prune -o -type d -name '__pycache__' -print0 | xargs -0 -r rm -rf
+          git config user.name "Mr.Amirbey"
+          git config user.email "mr.amirabbaskananinejhad@gmail.com"
+          commit_group() {
+            local msg="$1"; shift
+            local existing=()
+            for p in "$@"; do [ -e "$p" ] && existing+=("$p"); done
+            [ "${#existing[@]}" -eq 0 ] && return 0
+            git add -A -- "${existing[@]}"
+            if ! git diff --cached --quiet; then git commit -m "$msg"; fi
+          }
+          commit_group "feat: add the Lobby Ledger Flutter app, tests and l10n" lib test pubspec.yaml l10n.yaml analysis_options.yaml .gitignore
+          commit_group "feat: add the Android module, Kotlin bridge and launcher icons" android
+          commit_group "build: add the icon generator and APK verification scripts" scripts
+          commit_group "docs: add brand assets, the hero image, README, notices and release notes" assets brand docs README.md NOTICE.md
+          pushed=0
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main || git rebase --abort || true
+            if git push origin HEAD:main; then pushed=1; break; fi
+            sleep 6
+          done
+          if [ "$pushed" != "1" ]; then
+            echo "Could not push the source tree to main." >&2
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Android SDK local.properties
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          FLUTTER_SDK="${FLUTTER_ROOT:-$(dirname "$(dirname "$(which flutter)")")}"
+          {
+            echo "sdk.dir=$SDK"
+            echo "flutter.sdk=$FLUTTER_SDK"
+          } > android/local.properties
+          cat android/local.properties
+
+      - name: Ensure Gradle wrapper
+        run: |
+          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            GVER=$(gradle --version 2>/dev/null | sed -n 's/^Gradle \([0-9][^ ]*\).*/\1/p' | head -n1)
+            [ -n "$GVER" ] || GVER=9.9.3
+            echo "Generating Gradle wrapper for $GVER"
+            rm -rf /tmp/gw && mkdir -p /tmp/gw
+            touch /tmp/gw/settings.gradle
+            (cd /tmp/gw && gradle wrapper --gradle-version "$GVER" --distribution-type bin)
+            mkdir -p android/gradle/wrapper
+            cp /tmp/gw/gradlew android/gradlew
+            cp /tmp/gw/gradlew.bat android/gradlew.bat
+            cp /tmp/gw/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
+            cp /tmp/gw/gradle/wrapper/gradle-wrapper.properties android/gradle/wrapper/gradle-wrapper.properties
+          fi
+          chmod +x android/gradlew || true
+          cat android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Resolve Dart packages
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Analyze (errors fail, infos and warnings are printed only)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Unit tests
+        run: flutter test
+
+      - name: Build universal release APK
+        run: flutter build apk --release --no-tree-shake-icons
+
+      - name: Stage universal APK
+        run: |
+          mkdir -p dist
+          VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/lobby-ledger-${VERSION}-universal.apk"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          ls -lh dist
+
+      - name: Build per-ABI release APKs
+        run: flutter build apk --release --split-per-abi --no-tree-shake-icons
+
+      - name: Collect per-ABI APKs
+        run: |
+          APKDIR=build/app/outputs/flutter-apk
+          for src in "$APKDIR"/app-*-release.apk; do
+            [ -f "$src" ] || continue
+            base=$(basename "$src")
+            abi="${base#app-}"
+            abi="${abi%-release.apk}"
+            cp "$src" "dist/lobby-ledger-${VERSION}-${abi}.apk"
+          done
+          for abi in $SPLIT_ABIS; do
+            if [ -f "dist/lobby-ledger-${VERSION}-${abi}.apk" ]; then
+              echo "split APK built: lobby-ledger-${VERSION}-${abi}.apk"
+            else
+              echo "no split APK for ${abi}"
+            fi
+          done
+          ls -lh dist
+
+      - name: Verify APKs
+        run: python3 scripts/verify_apks.py --dist dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lobby-ledger-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Create the release if it does not exist yet
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Lobby Ledger ${VERSION}" \
+              --notes-file docs/RELEASE_NOTES_v0.1.0.md
+          fi
+
+      - name: Upload APKs to the release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$RELEASE_TAG" dist/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
