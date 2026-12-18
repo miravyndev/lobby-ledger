@@ -1,7 +1,7 @@
 name: lobby_ledger
 description: "Lobby Ledger (لابی حساب): an offline personal and family bookkeeping app from The Lobby."
 publish_to: "none"
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: ^3.6.0

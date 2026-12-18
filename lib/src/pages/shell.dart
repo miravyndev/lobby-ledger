@@ -170,7 +170,7 @@ class _NavItem extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 10.5,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 color: selected ? accent : AppColors.textSecondary,
               ),

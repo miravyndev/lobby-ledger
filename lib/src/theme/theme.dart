@@ -13,8 +13,8 @@ class AppColors {
   static const Color surfaceHigh = Color(0xFF182031);
   static const Color outline = Color(0xFF253046);
   static const Color textPrimary = Color(0xFFF8F4EA);
-  static const Color textSecondary = Color(0xFFA9B2C3);
-  static const Color textMuted = Color(0xFF6C7688);
+  static const Color textSecondary = Color(0xFFB6BECE);
+  static const Color textMuted = Color(0xFF8A94A6);
   static const Color gold = Color(0xFFF7C26B);
   static const Color goldDeep = Color(0xFFE08E2B);
   static const Color goldLight = Color(0xFFFFE7BD);

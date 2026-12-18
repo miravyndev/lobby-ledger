@@ -79,7 +79,7 @@ class AccountsPage extends StatelessWidget {
                             children: <Widget>[
                               Text(
                                 l10n.accountBalance,
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textMuted),
                               ),
                               const SizedBox(height: 2),
                               Text(

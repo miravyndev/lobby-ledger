@@ -20,9 +20,9 @@ class AppBackground extends StatelessWidget {
     return Stack(
       children: <Widget>[
         const Positioned.fill(child: ColoredBox(color: AppColors.ink)),
-        Positioned(
+        PositionedDirectional(
           top: -210,
-          right: -150,
+          end: -150,
           child: IgnorePointer(
             child: Container(
               width: 460,
@@ -35,9 +35,9 @@ class AppBackground extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           bottom: -220,
-          left: -170,
+          start: -170,
           child: IgnorePointer(
             child: Container(
               width: 500,
@@ -53,9 +53,9 @@ class AppBackground extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: 260,
-          left: -220,
+          start: -220,
           child: IgnorePointer(
             child: Container(
               width: 420,

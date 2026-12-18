@@ -1,7 +1,9 @@
-// Live rates screen (v0.3.0): fiat currencies against the Rial and a few crypto
+// Live rates screen (v0.4.0): the free-market dollar, euro, dirham and lira
+// in Toman, the official rate as a second line, gold coins and a few crypto
 // coins. The only screen in the app that talks to the internet. Everything it
 // shows comes from the cached snapshot in the settings table, or from the
-// manual rates when online rates are off or the phone is offline.
+// manual rates when online rates are off or the phone is offline. Opening the
+// screen refreshes a stale snapshot on its own.
 
 import 'package:flutter/material.dart';
 
@@ -17,24 +19,23 @@ import '../widgets/glass.dart';
 import '../widgets/lobby_mark.dart';
 import '../widgets/page_frame.dart';
 
-class RatesPage extends StatelessWidget {
+class RatesPage extends StatefulWidget {
   const RatesPage({super.key});
 
-  String _relative(BuildContext context, int atMs) {
-    final l10n = context.l10n;
-    final int diff = DateTime.now().millisecondsSinceEpoch - atMs;
-    if (diff < 60 * 1000) {
-      return l10n.ratesNow;
-    }
-    final int minutes = diff ~/ (60 * 1000);
-    if (minutes < 60) {
-      return l10n.ratesMinutesAgo('$minutes');
-    }
-    final int hours = minutes ~/ 60;
-    if (hours < 24) {
-      return l10n.ratesHoursAgo('$hours');
-    }
-    return l10n.ratesDaysAgo('${hours ~/ 24}');
+  @override
+  State<RatesPage> createState() => _RatesPageState();
+}
+
+class _RatesPageState extends State<RatesPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      context.ledger.refreshRatesIfStale();
+    });
   }
 
   @override
@@ -45,6 +46,8 @@ class RatesPage extends StatelessWidget {
     final Color accent = Theme.of(context).colorScheme.primary;
     final LiveRates? live = ledger.liveRates;
     final bool liveOn = ledger.autoRates && live != null;
+    final int nowMs = DateTime.now().millisecondsSinceEpoch;
+    final bool stale = liveOn && live != null && live.isSourceStaleAt(nowMs);
 
     final List<String> fiatCodes = <String>['USD', 'EUR', 'AED', 'TRY'];
     final Map<String, double> fiatShown = <String, double>{};
@@ -61,6 +64,8 @@ class RatesPage extends StatelessWidget {
     }
 
     final List<CryptoRate> crypto = live?.crypto ?? <CryptoRate>[];
+    final double officialUsd = live?.officialFiat['USD'] ?? 0;
+    final bool usdIsMarket = liveOn && live != null && live.usesMarketForUsd;
 
     return PageFrame(
       title: l10n.ratesTitle,
@@ -83,8 +88,8 @@ class RatesPage extends StatelessWidget {
               borderColor: accent.withAlpha(80),
               child: Stack(
                 children: <Widget>[
-                  const Positioned(
-                    right: -26,
+                  const PositionedDirectional(
+                    end: -26,
                     top: -34,
                     child: ArchWatermark(size: 170, color: AppColors.gold, opacity: 0.10),
                   ),
@@ -98,16 +103,26 @@ class RatesPage extends StatelessWidget {
                           Expanded(
                             child: Text(
                               l10n.ratesHero,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textSecondary),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textSecondary),
                             ),
                           ),
+                          if (stale) ...<Widget>[
+                            _StaleBadge(label: l10n.ratesStale),
+                            const SizedBox(width: 6),
+                          ],
                           _LiveBadge(live: liveOn, busy: ledger.ratesBusy),
                         ],
                       ),
                       const SizedBox(height: 14),
-                      Text(
-                        l10n.ratesUsdInToman,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            l10n.ratesUsdInToman,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                          ),
+                          const SizedBox(width: 8),
+                          if (liveOn) _SourceChip(market: usdIsMarket, label: usdIsMarket ? l10n.ratesMarket : l10n.ratesOfficial),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       FittedBox(
@@ -120,27 +135,69 @@ class RatesPage extends StatelessWidget {
                           style: AppText.display,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        live != null
-                            ? l10n.ratesUpdated(_relative(context, live.fetchedAt))
-                            : l10n.ratesNever,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
-                      ),
-                      if (live != null && live.source.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 2),
+                      if (usdIsMarket && officialUsd > 0) ...<Widget>[
+                        const SizedBox(height: 6),
                         Text(
-                          l10n.ratesSource(live.source),
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                          '${l10n.ratesOfficial}: ${formatNumber(officialUsd / 10.0, persian: fa, maxDecimals: 0)} ${l10n.unitToman}',
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                         ),
                       ],
+                      const SizedBox(height: 10),
+                      if (live != null) ...<Widget>[
+                        Text(
+                          l10n.ratesSourceTime(
+                            formatDateTimeShort(
+                              DateTime.fromMillisecondsSinceEpoch(live.dataAsOf),
+                              l10n: l10n,
+                              fa: fa,
+                              dateStyle: ledger.dateStyle,
+                            ),
+                          ),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          live.source.isNotEmpty ? l10n.ratesSource(live.source) : '',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                        ),
+                      ] else
+                        Text(
+                          l10n.ratesNever,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                        ),
                     ],
                   ),
                 ],
               ),
             ),
           ),
+          if (stale) ...<Widget>[
+            const SizedBox(height: 12),
+            FadeSlideIn(
+              delayMs: 30,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withAlpha(22),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.warning.withAlpha(80)),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.history_rounded, size: 18, color: AppColors.warning),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.ratesStaleNote,
+                        style: const TextStyle(fontSize: 12.5, height: 1.55, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (ledger.ratesError != null) ...<Widget>[
             const SizedBox(height: 12),
             FadeSlideIn(
@@ -159,7 +216,7 @@ class RatesPage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         l10n.ratesError,
-                        style: const TextStyle(fontSize: 12, height: 1.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                        style: const TextStyle(fontSize: 12.5, height: 1.55, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                       ),
                     ),
                   ],
@@ -198,9 +255,13 @@ class RatesPage extends StatelessWidget {
                       name: currencyName(l10n, fiatCodes[i]),
                       value: fiatShown[fiatCodes[i]] ?? 0,
                       live: ledger.liveRateFor(fiatCodes[i]) != null,
+                      market: liveOn && (live.marketFiat[fiatCodes[i]] ?? 0) > 0,
+                      official: live?.officialFiat[fiatCodes[i]] ?? 0,
                       manual: fiatManual[fiatCodes[i]] ?? 0,
                       tomanLabel: l10n.unitToman,
                       manualLabel: l10n.ratesManual,
+                      marketLabel: l10n.ratesMarket,
+                      officialLabel: l10n.ratesOfficial,
                       fa: fa,
                     ),
                   ],
@@ -208,6 +269,49 @@ class RatesPage extends StatelessWidget {
               ),
             ),
           ),
+          if (liveOn && live != null && live.hasGold) ...<Widget>[
+            SectionTitle(title: l10n.ratesGold),
+            FadeSlideIn(
+              delayMs: 110,
+              child: GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Column(
+                  children: <Widget>[
+                    _GoldRow(
+                      name: l10n.goldBahar,
+                      rial: live.goldBaharIrr ?? 0,
+                      icon: Icons.workspace_premium_rounded,
+                      tint: AppColors.gold,
+                      fa: fa,
+                      tomanLabel: l10n.unitToman,
+                    ),
+                    if ((live.goldEmamiIrr ?? 0) > 0) ...<Widget>[
+                      Divider(height: 1, color: Colors.white.withAlpha(16)),
+                      _GoldRow(
+                        name: l10n.goldEmami,
+                        rial: live.goldEmamiIrr ?? 0,
+                        icon: Icons.military_tech_rounded,
+                        tint: AppColors.goldLight,
+                        fa: fa,
+                        tomanLabel: l10n.unitToman,
+                      ),
+                    ],
+                    if ((live.goldGramIrr ?? 0) > 0) ...<Widget>[
+                      Divider(height: 1, color: Colors.white.withAlpha(16)),
+                      _GoldRow(
+                        name: l10n.goldGram,
+                        rial: live.goldGramIrr ?? 0,
+                        icon: Icons.scale_rounded,
+                        tint: AppColors.coral,
+                        fa: fa,
+                        tomanLabel: l10n.unitToman,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
           SectionTitle(title: l10n.ratesCrypto),
           FadeSlideIn(
             delayMs: 120,
@@ -257,12 +361,22 @@ class RatesPage extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         l10n.ratesAutoDesc,
-                        style: const TextStyle(fontSize: 11.5, height: 1.65, color: AppColors.textSecondary),
+                        style: const TextStyle(fontSize: 12, height: 1.65, color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 10),
                       Text(
+                        l10n.ratesMarketNote,
+                        style: const TextStyle(fontSize: 11.5, height: 1.65, color: AppColors.textMuted),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.ratesSourceOrder,
+                        style: const TextStyle(fontSize: 11.5, height: 1.65, color: AppColors.textMuted),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
                         l10n.ratesLiveNote,
-                        style: const TextStyle(fontSize: 11, height: 1.65, color: AppColors.textMuted),
+                        style: const TextStyle(fontSize: 11.5, height: 1.65, color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -338,9 +452,62 @@ class _LiveBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             live ? l10n.ratesLiveApplied : l10n.ratesManual,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StaleBadge extends StatelessWidget {
+  const _StaleBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withAlpha(30),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.warning.withAlpha(140)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Icon(Icons.history_rounded, size: 12, color: AppColors.warning),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.warning),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SourceChip extends StatelessWidget {
+  const _SourceChip({required this.market, required this.label});
+
+  final bool market;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = market ? AppColors.gold : AppColors.textSecondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withAlpha(26),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withAlpha(110)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
       ),
     );
   }
@@ -352,9 +519,13 @@ class _FiatRow extends StatelessWidget {
     required this.name,
     required this.value,
     required this.live,
+    required this.market,
+    required this.official,
     required this.manual,
     required this.tomanLabel,
     required this.manualLabel,
+    required this.marketLabel,
+    required this.officialLabel,
     required this.fa,
   });
 
@@ -362,13 +533,25 @@ class _FiatRow extends StatelessWidget {
   final String name;
   final double value;
   final bool live;
+  final bool market;
+  final double official;
   final double manual;
   final String tomanLabel;
   final String manualLabel;
+  final String marketLabel;
+  final String officialLabel;
   final bool fa;
 
   @override
   Widget build(BuildContext context) {
+    String sub;
+    if (live && market && official > 0) {
+      sub = '$officialLabel: ${formatNumber(official / 10.0, persian: fa, maxDecimals: 0)} $tomanLabel';
+    } else if (live && manual > 0) {
+      sub = '$manualLabel: ${formatNumber(manual / 10.0, persian: fa, maxDecimals: 0)} $tomanLabel';
+    } else {
+      sub = code;
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
@@ -396,13 +579,21 @@ class _FiatRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 3),
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                    ),
+                    if (live) ...<Widget>[
+                      const SizedBox(width: 6),
+                      _SourceChip(market: market, label: market ? marketLabel : officialLabel),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Text(
-                  live && manual > 0
-                      ? '$manualLabel: ${formatNumber(manual / 10.0, persian: fa, maxDecimals: 0)} $tomanLabel'
-                      : code,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted, fontFeatures: AppText.tabular),
+                  sub,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontFeatures: AppText.tabular),
                 ),
               ],
             ),
@@ -419,10 +610,72 @@ class _FiatRow extends StatelessWidget {
               Text(
                 tomanLabel,
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: live ? AppColors.positive : AppColors.textMuted,
                 ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GoldRow extends StatelessWidget {
+  const _GoldRow({
+    required this.name,
+    required this.rial,
+    required this.icon,
+    required this.tint,
+    required this.fa,
+    required this.tomanLabel,
+  });
+
+  final String name;
+  final double rial;
+  final IconData icon;
+  final Color tint;
+  final bool fa;
+  final String tomanLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[tint.withAlpha(46), tint.withAlpha(12)],
+              ),
+              border: Border.all(color: tint.withAlpha(80)),
+            ),
+            child: Icon(icon, size: 21, color: tint),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(
+                formatCompactRial(rial.round(), unit: 'toman', persian: fa),
+                style: AppText.amount,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                tomanLabel,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -497,7 +750,7 @@ class _CryptoRow extends StatelessWidget {
                 Text(
                   '${rate.code} · \$${decimal(rate.usd, fa: fa)}',
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted, fontFeatures: AppText.tabular),
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontFeatures: AppText.tabular),
                 ),
               ],
             ),
@@ -513,7 +766,7 @@ class _CryptoRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 tomanLabel,
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted),
               ),
             ],
           ),

@@ -107,7 +107,7 @@ class TxTile extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       shortDate(dateFromKey(tx.date), fa: fa, dateStyle: ledger.dateStyle),
-                      style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontFeatures: AppText.tabular),
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontFeatures: AppText.tabular),
                     ),
                   ),
               ],

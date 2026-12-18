@@ -17,6 +17,7 @@ import 'debts_page.dart';
 import 'rates_page.dart';
 import 'recurring_page.dart';
 import 'settings_page.dart';
+import 'tools_page.dart';
 
 class MorePage extends StatelessWidget {
   const MorePage({super.key, required this.onOpenTab});
@@ -38,6 +39,7 @@ class MorePage extends StatelessWidget {
       _MoreEntry(Icons.people_alt_rounded, const Color(0xFFF472B6), l10n.debts, l10n.debtsSubtitle, () => _push(context, const DebtsPage())),
       _MoreEntry(Icons.event_repeat_rounded, const Color(0xFFA78BFA), l10n.recurring, l10n.recurringSubtitle, () => _push(context, const RecurringPage())),
       _MoreEntry(Icons.currency_exchange_rounded, AppColors.gold, l10n.ratesTitle, l10n.ratesSubtitle, () => _push(context, const RatesPage())),
+      _MoreEntry(Icons.calculate_rounded, const Color(0xFF38BDF8), l10n.toolsTitle, l10n.toolsSubtitle, () => _push(context, const ToolsPage())),
       _MoreEntry(Icons.donut_large_rounded, const Color(0xFFFFD166), l10n.reports, l10n.reportsSubtitle, () => onOpenTab(2)),
     ];
     final List<_MoreEntry> data = <_MoreEntry>[

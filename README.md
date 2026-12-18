@@ -9,43 +9,61 @@ weeks, and a phone that is often the only computer in the room. It is made by
 <img src="docs/lobby-ledger-hero.png" width="360" alt="Lobby Ledger home screen on a titanium-framed phone" />
 
 Your ledger lives offline: no account, no server, no telemetry. The one screen
-that uses the internet is the **live rates** page, which fetches public fiat
-and crypto prices; every number of your own sits in a SQLite file inside the
-app's private storage until you export it yourself.
+that uses the internet is the **live rates** page, which fetches public
+market, official, gold and crypto prices; every number of your own sits in a
+SQLite file inside the app's private storage until you export it yourself.
 
 ## Download
 
-Every build of **v0.3.0** is attached to the
-[release page](https://github.com/miravyndev/lobby-ledger/releases/tag/v0.3.0):
+Every build of **v0.4.0** is attached to the
+[release page](https://github.com/miravyndev/lobby-ledger/releases/tag/v0.4.0):
 
 | File | Use it when |
 | --- | --- |
-| `lobby-ledger-0.3.0-universal.apk` | you just want it to install on any phone |
-| `lobby-ledger-0.3.0-arm64-v8a.apk` | most phones from the last several years (smaller download) |
-| `lobby-ledger-0.3.0-armeabi-v7a.apk` | older 32-bit phones |
-| `lobby-ledger-0.3.0-x86_64.apk` | Android emulators and x86 tablets |
+| `lobby-ledger-0.4.0-universal.apk` | you just want it to install on any phone |
+| `lobby-ledger-0.4.0-arm64-v8a.apk` | most phones from the last several years (smaller download) |
+| `lobby-ledger-0.4.0-armeabi-v7a.apk` | older 32-bit phones |
+| `lobby-ledger-0.4.0-x86_64.apk` | Android emulators and x86 tablets |
 
 Android 7.0 (API 24) or newer. To install, open the APK on the phone and allow
 "install unknown apps" for your file manager or browser when Android asks.
 
-## What is new in v0.3.0
+## What is new in v0.4.0
 
-- **Live rates** (`نرخ ارز و رمزارز`) — a new screen with the dollar, euro,
-  dirham and lira in Toman plus Bitcoin, Ethereum, Tether and Toncoin in USD
-  and Toman, fetched from free public APIs with no key (open.er-api.com with
-  frankfurter.dev as fallback for fiat, CoinGecko for crypto). The last good
-  snapshot is cached in the app's SQLite settings table with its timestamp and
-  source; the screen has a manual refresh button, an automatic-refresh switch
-  (12-hour freshness), a clear error line when the phone is offline, and falls
-  back to the hand-typed rates in Settings. Foreign-currency entries use the
-  live rate when it is available and the manual rate otherwise.
-- **A new look** — the app was redrawn around The Lobby's obsidian glass and
-  gold: a vector arch mark drawn in code, a balance hero with an arch
-  watermark, month flow bar and net tile, a 7-day spending strip, a four-up
-  quick action row (expense, income, transfer, rates), restyled transaction
-  rows, icon badges, glass dock and buttons, a real type scale with tabular
-  figures for money, and refreshed launcher artwork. High-resolution design
-  mockups live in `docs/design/`.
+- **Market rate first, official second.** The rates screen now leads with the
+  free-market Toman price (the one people actually trade at) from
+  `api.bahaa.io`, with `call1.tgju.org` as fallback, and shows the regulated
+  official rate underneath, labelled «بازار آزاد / Market» against «رسمی /
+  Official». Provider timestamps, a source list, a 6-hour auto-refresh and an
+  «دادهٔ کهنه / Old data» badge past 30 hours keep the numbers honest; see
+  `docs/RATES.md`.
+- **Every currency, and gold.** The snapshot carries all 135 fiat currencies
+  the feed returns plus BTC, ETH, USDT and TON. A bonus section shows the
+  Bahar Azadi coin, the Emami coin and one gram of 18K gold in Toman.
+- **Tools hub (ابزارها).** Under More: a **currency converter** that
+  cross-converts any pair through Rial (HKD → USD, EUR → AED, BTC → TRY, Toman,
+  crypto, search, swap, recent pairs); a **loan / installment calculator**
+  (amortized bank-style payment and simple interest side by side); a
+  **percentage calculator** (x% of y, percent change); and a **savings goal**
+  calculator (monthly amount needed and a projected final balance). Details in
+  `docs/TOOLS.md`.
+- **Redrawn mark and icon.** A solid gold pointed-arch portal with an inner
+  cut, three bars on a thicker plinth and a four-point coral spark, with a
+  monochrome layer for Android 13+ themed icons and a logo sheet in
+  `docs/brand/logo-sheet.png`.
+- **UI review pass.** Higher-contrast muted text (#8A94A6 / #B6BECE), larger
+  small labels (10.5–11.5 px instead of 9–10.5), and direction-aware
+  decorative layers for RTL.
+
+## What was in v0.3.0
+
+- **Live rates** (`نرخ ارز و رمزارز`) — dollar, euro, dirham and lira in
+  Toman plus Bitcoin, Ethereum, Tether and Toncoin, cached in SQLite with a
+  manual refresh and an automatic-refresh switch, falling back to the
+  hand-typed rates in Settings.
+- **A redesign** around The Lobby's obsidian glass and gold: the vector arch
+  mark, balance hero with arch watermark, month flow bar, 7-day spending
+  strip, quick actions, restyled rows, icon badges, glass dock and buttons.
 - **Everything from v0.2.0 and v0.1.0 stays:** the built-in names in three
   languages, Gregorian calendar choice, Turkish lira, offline SQLite with no
   account, Toman/Rial, budgets, debts, recurring rules, reports, CSV, the
@@ -93,11 +111,14 @@ Android 7.0 (API 24) or newer. To install, open the APK on the phone and allow
 
 Lobby Ledger is built to be boring about data:
 
-- `INTERNET` is declared for one reason only: the live rates screen, which
-  calls `open.er-api.com` (or `api.frankfurter.dev`) and
-  `api.coingecko.com` to read public prices. No request carries anything about
-  you or your ledger, and no other screen opens a connection. Turn automatic
-  rates off and it never calls anything unless you tap refresh;
+- `INTERNET` is declared for one reason only: the live rates screen (and the
+  converter that reads its cached snapshot), which calls `api.bahaa.io`
+  (fallback `call1.tgju.org`), `open.er-api.com` (fallbacks
+  `api.exchangerate-api.com`, `api.frankfurter.dev`) and `api.coingecko.com`
+  (fallbacks `api.coinpaprika.com`, `api.kraken.com`) to read public prices.
+  No request carries anything about you or your ledger, and no other screen
+  opens a connection. Turn automatic rates off and it never calls anything
+  unless you tap refresh;
 - `android:allowBackup="false"`, so Android's cloud backup does not copy the
   database out of the phone either;
 - no analytics, no crash reporter, no ads, no third-party SDK beyond SQLite,
@@ -142,7 +163,7 @@ builds come from `flutter build apk --release --split-per-abi`.
 The same steps run in `.github/workflows/build.yml` on every push to `main` and
 by hand through *workflow_dispatch*: it runs the analyzer and the unit tests,
 builds the universal APK and the three split APKs, verifies them with
-`scripts/verify_apks.py`, and uploads them to the `v0.3.0` release.
+`scripts/verify_apks.py`, and uploads them to the `v0.4.0` release.
 
 To regenerate the brand images (needs Pillow with `libraqm` for the Persian text
 in the mockup):
@@ -173,16 +194,18 @@ python3 scripts/make_icons.py
 - `test/backup_crypto_test.dart` — PBKDF2-HMAC-SHA256 test vectors, encrypt and
   decrypt round trip, fresh salt/IV per call, wrong password, tampered
   ciphertext and damaged MAC.
-- `test/rates_test.dart` — the cached live-rates snapshot round trip, stale
-  detection, malformed input handling and the fiat/crypto JSON shapes the
-  endpoints return.
+- `test/rates_test.dart` — the cached snapshot round trip (market, official,
+  gold, currencies), v0.3.0 snapshot compatibility, stale thresholds, the
+  provider timestamp parsers and malformed input handling.
+- `test/calculators_test.dart` — cross-currency conversion, amortized and
+  simple loan maths, percentage helpers, savings goal and projection.
 
 ## Project layout
 
 ```
 lib/
   main.dart                     entry point
-  l10n/app_en.arb, app_fa.arb, app_tr.arb   every string, 329 keys each (generated into lib/l10n/gen)
+  l10n/app_en.arb, app_fa.arb, app_tr.arb   every string, 385 keys each (generated into lib/l10n/gen)
   src/
     domain/                     pure Dart, unit-tested:
       jalali.dart               Jalali <-> Gregorian (port of jalaali-js)
@@ -191,7 +214,8 @@ lib/
       ledger_math.dart          balances, totals, budgets, debts, recurring, search
       csv_codec.dart            transactions CSV + JSON backup snapshot
       backup_crypto.dart        PBKDF2 + AES-256-CBC + HMAC envelope
-      rates.dart                live fiat and crypto quotes, cached snapshot model
+      rates.dart                market/official/gold/crypto quotes, full currency list, cached snapshot model
+      calculators.dart          converter, loan, percentage and savings maths
       seed.dart                 built-in accounts and categories with stable keys (fa / en / tr)
     data/
       models.dart               Account, Category, LedgerTx, Budget, Debt, RecurringRule
@@ -201,7 +225,8 @@ lib/
       ledger_controller.dart    ChangeNotifier state, settings, lock, import/restore
     pages/                      shell, splash, lock, home, transactions, editor sheet,
                                 reports, budgets, accounts, categories, debts,
-                                recurring, backup, settings, more, rates
+                                recurring, backup, settings, more, rates, tools,
+                                converter, calculators
     widgets/                    glass cards, Lobby mark, charts, Jalali picker, tiles, pills
     theme/                      palette, radii and the Material 3 dark theme
     platform/native_bridge.dart MethodChannel client
@@ -214,7 +239,7 @@ android/app/src/main/
 test/                         unit tests
 scripts/make_icons.py         every icon, splash and the hero mockup
 scripts/verify_apks.py        APK checks run in CI before a release
-docs/                         release notes, the hero mockup and docs/design/ boards
+docs/                         release notes, RATES.md, TOOLS.md, the hero mockup and docs/design/ boards
 brand/                        master artwork
 ```
 

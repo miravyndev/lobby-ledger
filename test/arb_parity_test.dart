@@ -67,6 +67,13 @@ void main() {
       'ratesTitle', 'ratesSubtitle', 'ratesRefresh', 'ratesAuto', 'ratesUpdated',
       'ratesFiat', 'ratesCrypto', 'ratesError', 'cryptoBtc', 'cryptoEth',
       'cryptoUsdt', 'cryptoTon', 'navRates',
+      'ratesMarket', 'ratesOfficial', 'ratesSourceTime', 'ratesStale', 'ratesStaleNote',
+      'ratesMarketNote', 'ratesGold', 'goldBahar', 'goldEmami', 'goldGram', 'ratesSourceOrder',
+      'toolsTitle', 'toolConverter', 'toolCalculators', 'toolPercent', 'convFrom', 'convTo',
+      'convResult', 'convSwap', 'convRecent', 'convRateLine', 'calcTitle', 'calcLoan', 'calcPercent',
+      'calcSavings', 'calcPrincipal', 'calcAnnualRate', 'calcMonths', 'calcAmortized', 'calcSimple',
+      'calcMonthlyPayment', 'calcTotalPayable', 'calcTotalInterest', 'calcRequiredMonthly',
+      'calcFinalAmount', 'calcInterestEarned', 'calcContributed', 'calcEmptyHint',
       'gm1', 'gm2', 'gm3', 'gm4', 'gm5', 'gm6', 'gm7', 'gm8', 'gm9', 'gm10', 'gm11', 'gm12',
     ];
     for (final String key in required) {

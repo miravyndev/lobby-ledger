@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""High-resolution design boards for Lobby Ledger v0.3.0, drawn from code.
+"""High-resolution design boards for Lobby Ledger v0.4.0, drawn from code.
 
 Each board is a 1440x3120 PNG showing the redesigned screen inside a
 titanium-framed phone (Galaxy-class handset, matching the hero mockup):
@@ -11,8 +11,11 @@ titanium-framed phone (Galaxy-class handset, matching the hero mockup):
                               (1440x2800, slightly shorter frame)
 
 All numbers on the boards are the ones the live endpoints answered while this
-build was made (Dec 2026): USD 190,610 Toman, EUR 204,214, AED 51,902,
-TRY 3,709, BTC $44,488, ETH $1,441, USDT $0.999, TON $0.74.
+build was made (18 Dec 2026): market USD 286,500 Toman (official 190,610),
+EUR 310,420 (official 204,214), AED 78,881 (official 51,902), TRY 5,640
+(official 3,709), BTC $43,975, ETH $1,428, USDT $0.999 (293,825 Toman),
+TON $0.74; Bahar Azadi coin 248,600,000 Toman, Emami 253,975,000, 18K gram
+25,140,800.
 
 Usage:  python3 scripts/make_design_boards.py
 Requires Pillow with libraqm (for the Persian text) and numpy.
@@ -37,8 +40,8 @@ SURFACE = (16, 21, 31)
 SURFACE_HIGH = (24, 32, 49)
 OUTLINE = (37, 48, 70)
 TEXT = (248, 244, 234)
-TEXT2 = (169, 178, 195)
-MUTED = (108, 118, 136)
+TEXT2 = (182, 190, 206)
+MUTED = (138, 148, 166)
 GOLD = (247, 194, 107)
 GOLD_DEEP = (224, 142, 43)
 CORAL = (255, 122, 89)
@@ -532,88 +535,167 @@ def _glyph(b, cx, cy, size, color, kind):
 # --------------------------------------------------------------- rates board
 
 def draw_rates() -> Board:
-    b = Board()
+    b = Board(height=3260)
     b.header("نرخ ارز و رمزارز")
-    # refresh icon button on the left of the header? header title at right, back at left.
     b.card((b.W - 56 - 108, 122, b.W - 56, 230), radius=40, tint=GOLD, top_alpha=0.26, border=_rgba(GOLD, 110))
     b.circle(128, 170, 50, fill=(255, 255, 255, 16), outline=(255, 255, 255, 26))
     b.squircle_icon(128, 170, 56, GOLD, "refresh")
 
     # hero
     y0 = 280
-    b.card((48, y0, b.W - 48, y0 + 560), radius=92, tint=GOLD, top_alpha=0.32, border=_rgba(GOLD, 96), elevate=True)
-    b.arch_watermark(300, y0 + 300, 480, GOLD, 34)
+    b.card((48, y0, b.W - 48, y0 + 640), radius=92, tint=GOLD, top_alpha=0.32, border=_rgba(GOLD, 96), elevate=True)
+    b.arch_watermark(300, y0 + 330, 480, GOLD, 34)
     b.mark(b.W - 110, y0 + 76, 44)
     b.text((b.W - 144, y0 + 76), "بازار امروز", "fa_bold", 30, TEXT2, anchor="rm")
     # live badge
     b.panel((96, y0 + 46, 448, y0 + 108), radius=34, fill=(0, 0, 0, 96), border=_rgba(MINT, 140))
     b.circle(128, y0 + 77, 9, fill=MINT)
     b.text((420, y0 + 77), "نرخ آنلاین فعاله", "fa_bold", 24, MINT, anchor="rm")
-    b.text((b.W - 102, y0 + 190), "دلار به تومان", "fa", 28, TEXT2, anchor="rm")
-    b.text((b.W - 102, y0 + 322), "۱۹۰,۶۱۰", "fa_bold", 124, TEXT, anchor="rm")
-    b.text((b.W - 102 - 560, y0 + 338), "تومان", "fa_bold", 40, GOLD, anchor="rm")
-    b.text((b.W - 102, y0 + 432), "آخرین به‌روزرسانی: ۳ دقیقه پیش", "fa", 26, TEXT2, anchor="rm")
-    b.text((104, y0 + 496), "Source: open.er-api.com + CoinGecko", "latin", 20, MUTED, anchor="lm", rtl=False)
+    b.text((b.W - 102, y0 + 184), "دلار به تومان", "fa", 28, TEXT2, anchor="rm")
+    # market chip
+    b.panel((b.W - 420, y0 + 158, b.W - 100, y0 + 212), radius=27, fill=(247, 194, 107, 34), border=_rgba(GOLD, 130))
+    b.text((b.W - 260, y0 + 185), "بازار آزاد", "fa_bold", 24, GOLD, anchor="mm")
+    b.text((b.W - 102, y0 + 322), "۲۸۶,۵۰۰", "fa_bold", 124, TEXT, anchor="rm")
+    b.text((b.W - 102 - 700, y0 + 338), "تومان", "fa_bold", 40, GOLD, anchor="rm")
+    b.text((b.W - 102, y0 + 420), "رسمی: ۱۹۰,۶۱۰ تومان", "fa_bold", 28, TEXT2, anchor="rm")
+    b.text((b.W - 102, y0 + 488), "زمان دادهٔ منبع: ۲۷ آذر ۱۴۰۵، ۱۶:۴۳", "fa", 26, TEXT2, anchor="rm")
+    b.text((104, y0 + 560), "Source: api.bahaa.io + open.er-api.com + CoinGecko", "latin", 20, MUTED, anchor="lm", rtl=False)
 
     # refresh button
-    y0 += 560 + 26
-    b.card((48, y0, b.W - 48, y0 + 132), radius=66, tint=GOLD, top_alpha=0.92, border=(255, 255, 255, 90))
-    b.text((b.W // 2 + 24, y0 + 66), "به‌روزرسانی نرخ‌ها", "fa_bold", 34, (23, 16, 7), anchor="mm")
-    b.squircle_icon(b.W // 2 - 210, y0 + 66, 46, (23, 16, 7), "refresh")
+    y0 += 640 + 24
+    b.card((48, y0, b.W - 48, y0 + 124), radius=66, tint=GOLD, top_alpha=0.92, border=(255, 255, 255, 90))
+    b.text((b.W // 2 + 24, y0 + 62), "به‌روزرسانی نرخ‌ها", "fa_bold", 34, (23, 16, 7), anchor="mm")
+    b.squircle_icon(b.W // 2 - 210, y0 + 62, 46, (23, 16, 7), "refresh")
 
     # fiat card
-    y0 += 132 + 56
+    y0 += 124 + 46
     b.text((b.W - 62, y0), "ارزها (تومان)", "fa_bold", 34, TEXT, anchor="rm")
     y0 += 30
     fiat = [
-        ("دلار (USD)", "نرخ دستی: ۱۸۹,۰۰۰ تومان", "۱۹۰,۶۱۰", "D"),
-        ("یورو (EUR)", "EUR", "۲۰۴,۲۱۴", "E"),
-        ("درهم (AED)", "AED", "۵۱,۹۰۲", "A"),
-        ("لیر ترکیه (TRY)", "TRY", "۳,۷۰۹", "T"),
+        ("دلار (USD)", "رسمی: ۱۹۰,۶۱۰", "۲۸۶,۵۰۰", "D"),
+        ("یورو (EUR)", "رسمی: ۲۰۴,۲۱۴", "۳۱۰,۴۲۰", "E"),
+        ("درهم (AED)", "رسمی: ۵۱,۹۰۲", "۷۸,۸۸۱", "A"),
+        ("لیر ترکیه (TRY)", "رسمی: ۳,۷۰۹", "۵,۶۴۰", "T"),
     ]
-    b.card((48, y0, b.W - 48, y0 + 4 * 140 + 24), radius=64)
+    b.card((48, y0, b.W - 48, y0 + 4 * 132 + 24), radius=64)
     for i, (name, sub, val, letter) in enumerate(fiat):
-        ry = y0 + 12 + i * 140
+        ry = y0 + 12 + i * 132
         if i > 0:
             b.d.line((b.s(b.W - 72), b.s(ry), b.s(72), b.s(ry)), fill=_rgba((255, 255, 255), 18), width=1)
-        b.card((b.W - 68 - 96, ry + 22, b.W - 68, ry + 118), radius=30, tint=GOLD, top_alpha=0.26, border=_rgba(GOLD, 100))
-        b.text((b.W - 68 - 48, ry + 70), letter, "latin_bold", 40, GOLD, anchor="mm", rtl=False)
-        b.text((b.W - 186, ry + 46), name, "fa_bold", 32, TEXT, anchor="rm")
-        b.text((b.W - 186, ry + 92), sub, "fa", 22, MUTED, anchor="rm")
-        b.text((86, ry + 46), val, "fa_bold", 36, TEXT, anchor="lm")
-        b.text((86, ry + 92), "تومان", "fa", 22, MINT, anchor="lm")
+        b.card((b.W - 68 - 92, ry + 18, b.W - 68, ry + 110), radius=30, tint=GOLD, top_alpha=0.26, border=_rgba(GOLD, 100))
+        b.text((b.W - 68 - 46, ry + 64), letter, "latin_bold", 40, GOLD, anchor="mm", rtl=False)
+        b.text((b.W - 176, ry + 42), name, "fa_bold", 31, TEXT, anchor="rm")
+        b.text((b.W - 176, ry + 84), sub, "fa", 22, MUTED, anchor="rm")
+        b.text((86, ry + 42), val, "fa_bold", 36, TEXT, anchor="lm")
+        b.text((86, ry + 84), "تومان", "fa", 22, MINT, anchor="lm")
 
     # crypto card
-    y0 += 4 * 140 + 24 + 56
+    y0 += 4 * 132 + 24 + 46
     b.text((b.W - 62, y0), "رمزارزها", "fa_bold", 34, TEXT, anchor="rm")
     y0 += 30
     coins = [
-        ("بیت‌کوین", "BTC  $44,488", "۸٫۵ میلیارد", GOLD, "B"),
-        ("اتریوم", "ETH  $1,441", "۲۷۴٫۷ میلیون", VIOLET, "E"),
-        ("تتر", "USDT  $0.999", "۱۹۰,۶۱۰", MINT, "T"),
-        ("تون‌کوین", "TON  $0.74", "۱۴۰,۴۲۰", BLUE, "N"),
+        ("بیت‌کوین", "BTC  $43,975", "۱۲٫۶ میلیارد", GOLD, "B"),
+        ("اتریوم", "ETH  $1,428", "۴۰۹٫۲ میلیون", VIOLET, "E"),
+        ("تتر", "USDT  $0.999", "۲۹۳,۸۲۵", MINT, "T"),
+        ("تون‌کوین", "TON  $0.74", "۲۱۲,۷۵۵", BLUE, "N"),
     ]
-    b.card((48, y0, b.W - 48, y0 + 4 * 140 + 24), radius=64)
+    b.card((48, y0, b.W - 48, y0 + 4 * 132 + 24), radius=64)
     for i, (name, sub, val, col, letter) in enumerate(coins):
-        ry = y0 + 12 + i * 140
+        ry = y0 + 12 + i * 132
         if i > 0:
             b.d.line((b.s(b.W - 72), b.s(ry), b.s(72), b.s(ry)), fill=_rgba((255, 255, 255), 18), width=1)
-        b.card((b.W - 68 - 96, ry + 22, b.W - 68, ry + 118), radius=30, tint=col, top_alpha=0.26, border=_rgba(col, 110))
-        b.text((b.W - 68 - 48, ry + 70), letter, "latin_bold", 40, col, anchor="mm", rtl=False)
-        b.text((b.W - 186, ry + 46), name, "fa_bold", 32, TEXT, anchor="rm")
-        b.text((b.W - 186, ry + 92), sub, "latin", 22, MUTED, anchor="rm", rtl=False)
-        b.text((86, ry + 46), val, "fa_bold", 34, TEXT, anchor="lm")
-        b.text((86, ry + 92), "تومان", "fa", 22, MUTED, anchor="lm")
+        b.card((b.W - 68 - 92, ry + 18, b.W - 68, ry + 110), radius=30, tint=col, top_alpha=0.26, border=_rgba(col, 110))
+        b.text((b.W - 68 - 46, ry + 64), letter, "latin_bold", 40, col, anchor="mm", rtl=False)
+        b.text((b.W - 176, ry + 42), name, "fa_bold", 31, TEXT, anchor="rm")
+        b.text((b.W - 176, ry + 84), sub, "latin", 22, MUTED, anchor="rm", rtl=False)
+        b.text((86, ry + 42), val, "fa_bold", 34, TEXT, anchor="lm")
+        b.text((86, ry + 84), "تومان", "fa", 22, MUTED, anchor="lm")
+
+    # gold card
+    y0 += 4 * 132 + 24 + 46
+    b.text((b.W - 62, y0), "طلا (تومان)", "fa_bold", 34, TEXT, anchor="rm")
+    y0 += 30
+    gold = [
+        ("سکه بهار آزادی", "۲۴۸٫۶ میلیون", GOLD, "B"),
+        ("سکه امامی", "۲۵۳٫۹ میلیون", (255, 231, 189), "E"),
+        ("طلای ۱۸ عیار، هر گرم", "۲۵٫۱ میلیون", CORAL, "G"),
+    ]
+    b.card((48, y0, b.W - 48, y0 + 3 * 124 + 24), radius=64)
+    for i, (name, val, col, letter) in enumerate(gold):
+        ry = y0 + 12 + i * 124
+        if i > 0:
+            b.d.line((b.s(b.W - 72), b.s(ry), b.s(72), b.s(ry)), fill=_rgba((255, 255, 255), 18), width=1)
+        b.card((b.W - 68 - 88, ry + 16, b.W - 68, ry + 104), radius=30, tint=col, top_alpha=0.26, border=_rgba(col, 110))
+        b.text((b.W - 68 - 44, ry + 60), letter, "latin_bold", 36, col, anchor="mm", rtl=False)
+        b.text((b.W - 172, ry + 58), name, "fa_bold", 30, TEXT, anchor="rm")
+        b.text((86, ry + 44), val, "fa_bold", 34, TEXT, anchor="lm")
+        b.text((86, ry + 86), "تومان", "fa", 22, MUTED, anchor="lm")
 
     # auto switch card
-    y0 += 4 * 140 + 24 + 40
-    b.card((48, y0, b.W - 48, y0 + 250), radius=52)
-    b.text((b.W - 86, y0 + 66), "دریافت خودکار نرخ‌ها", "fa_bold", 32, TEXT, anchor="rm")
-    b.text((b.W - 86, y0 + 124), "وقتی نرخ‌های ذخیره‌شده قدیمی شن، خودکار به‌روز می‌شن.", "fa", 24, TEXT2, anchor="rm")
-    b.text((b.W - 86, y0 + 176), "این صفحه تنها بخشیه که از اینترنت استفاده می‌کنه.", "fa", 22, MUTED, anchor="rm")
-    # switch on
-    b.card((84, y0 + 76, 232, y0 + 156), radius=40, tint=MINT, top_alpha=0.9, border=(255, 255, 255, 80))
-    b.circle(190, y0 + 116, 28, fill=(255, 255, 255, 255))
+    y0 += 3 * 124 + 24 + 36
+    b.card((48, y0, b.W - 48, y0 + 230), radius=52)
+    b.text((b.W - 86, y0 + 62), "دریافت خودکار نرخ‌ها", "fa_bold", 32, TEXT, anchor="rm")
+    b.text((b.W - 86, y0 + 116), "وقتی نرخ‌های ذخیره‌شده قدیمی شن، خودکار به‌روز می‌شن.", "fa", 24, TEXT2, anchor="rm")
+    b.text((b.W - 86, y0 + 164), "این صفحه تنها بخشیه که از اینترنت استفاده می‌کنه.", "fa", 22, MUTED, anchor="rm")
+    b.card((84, y0 + 72, 232, y0 + 152), radius=40, tint=MINT, top_alpha=0.9, border=(255, 255, 255, 80))
+    b.circle(190, y0 + 112, 28, fill=(255, 255, 255, 255))
+    return b
+
+
+# ---------------------------------------------------------------- tools board
+
+def draw_tools() -> Board:
+    b = Board(height=3120)
+    b.header("ابزارها")
+    # intro card
+    y0 = 280
+    b.card((48, y0, b.W - 48, y0 + 210), radius=84, tint=GOLD, top_alpha=0.30, border=_rgba(GOLD, 90), elevate=True)
+    b.arch_watermark(250, y0 + 110, 300, GOLD, 30)
+    b.mark(b.W - 104, y0 + 72, 44)
+    b.text((b.W - 150, y0 + 72), "ابزارها", "fa_bold", 44, TEXT, anchor="rm")
+    b.text((b.W - 150, y0 + 138), "تبدیل ارز و ماشین‌حساب‌ها", "fa", 28, TEXT2, anchor="rm")
+
+    # converter hero
+    y0 += 210 + 36
+    b.card((48, y0, b.W - 48, y0 + 760), radius=84, tint=GOLD, top_alpha=0.22, border=_rgba(GOLD, 80), elevate=True)
+    b.text((b.W - 96, y0 + 78), "مبلغ", "fa_bold", 28, TEXT2, anchor="rm")
+    b.panel((96, y0 + 108, b.W - 96, y0 + 230), radius=40, fill=(255, 255, 255, 16), border=(255, 255, 255, 36))
+    b.text((b.W - 132, y0 + 170), "100", "latin_bold", 56, TEXT, anchor="rm", rtl=False)
+    # from / to boxes with swap
+    by0 = y0 + 270
+    b.card((96, by0, b.W // 2 - 70, by0 + 168), radius=40, tint=GOLD, top_alpha=0.14, border=(255, 255, 255, 30))
+    b.text((b.W // 2 - 104, by0 + 48), "از", "fa", 22, TEXT2, anchor="rm")
+    b.text((b.W // 2 - 104, by0 + 102), "HKD", "latin_bold", 34, TEXT, anchor="rm", rtl=False)
+    b.text((b.W // 2 - 104, by0 + 140), "Hong Kong Dollar", "latin", 16, MUTED, anchor="rm", rtl=False)
+    b.card((b.W // 2 + 70, by0, b.W - 96, by0 + 168), radius=40, tint=VIOLET, top_alpha=0.14, border=(255, 255, 255, 30))
+    b.text((b.W - 132, by0 + 48), "به", "fa", 22, TEXT2, anchor="rm")
+    b.text((b.W - 132, by0 + 102), "USD", "latin_bold", 34, VIOLET, anchor="rm", rtl=False)
+    b.text((b.W - 132, by0 + 140), "United States Dollar", "latin", 16, MUTED, anchor="rm", rtl=False)
+    b.circle(b.W // 2, by0 + 84, 52, fill=(255, 255, 255, 18), outline=(255, 255, 255, 34))
+    b.squircle_icon(b.W // 2, by0 + 84, 52, GOLD, "refresh")
+    # result
+    b.text((b.W - 96, y0 + 510), "نتیجه", "fa", 26, TEXT2, anchor="rm")
+    b.text((b.W - 96, y0 + 600), "12.89 USD", "latin_bold", 88, TEXT, anchor="rm", rtl=False)
+    b.text((96, y0 + 668), "1 HKD = 0.12890 USD", "latin", 26, MUTED, anchor="lm", rtl=False)
+
+    # tool list
+    y0 += 760 + 36
+    rows = [
+        ("تبدیل ارز", "هر جفتی: ارز، رمزارز یا تومان، با نرخ زنده", GOLD, "C"),
+        ("وام و قسط", "قسط، سود ساده و هدف پس‌انداز", VIOLET, "L"),
+        ("درصد", "درصد از یک عدد و تغییر درصدی", BLUE, "P"),
+        ("هدف پس‌انداز", "قسط، سود ساده و هدف پس‌انداز", MINT, "S"),
+        ("نرخ ارز و رمزارز", "قیمت بازار آزاد دلار، درهم، لیر، طلا و رمزارزها", CORAL, "R"),
+    ]
+    b.card((48, y0, b.W - 48, y0 + len(rows) * 128 + 24), radius=64)
+    for i, (name, sub, col, letter) in enumerate(rows):
+        ry = y0 + 12 + i * 128
+        if i > 0:
+            b.d.line((b.s(b.W - 72), b.s(ry), b.s(72), b.s(ry)), fill=_rgba((255, 255, 255), 18), width=1)
+        b.card((b.W - 68 - 88, ry + 18, b.W - 68, ry + 106), radius=30, tint=col, top_alpha=0.26, border=_rgba(col, 110))
+        b.text((b.W - 68 - 44, ry + 62), letter, "latin_bold", 36, col, anchor="mm", rtl=False)
+        b.text((b.W - 176, ry + 44), name, "fa_bold", 31, TEXT, anchor="rm")
+        b.text((b.W - 176, ry + 88), sub, "fa", 21, TEXT2, anchor="rm")
     return b
 
 
@@ -721,7 +803,9 @@ def main():
         make_hero()
         frame_board(draw_home(), os.path.join(ROOT, "docs", "design", "home.png"), 1440, 3120)
     if only in (None, "rates"):
-        frame_board(draw_rates(), os.path.join(ROOT, "docs", "design", "rates.png"), 1440, 3120)
+        frame_board(draw_rates(), os.path.join(ROOT, "docs", "design", "rates.png"), 1440, 3260)
+    if only in (None, "tools"):
+        frame_board(draw_tools(), os.path.join(ROOT, "docs", "design", "tools.png"), 1440, 3120)
     if only in (None, "reports"):
         frame_board(draw_reports(), os.path.join(ROOT, "docs", "design", "reports.png"), 1440, 3120)
 

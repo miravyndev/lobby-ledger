@@ -61,6 +61,9 @@ class LedgerController extends ChangeNotifier {
   bool ratesBusy = false;
   String? ratesError;
 
+  /// Recent converter pairs as "FROM>TO", newest first (v0.4.0).
+  List<String> recentConverterPairs = <String>[];
+
   /// The language the interface actually runs in right now.
   String get languageCode {
     final String setting = languageSetting;
@@ -139,6 +142,22 @@ class LedgerController extends ChangeNotifier {
     rateTry = double.tryParse(s['rate_try'] ?? '') ?? 0;
     autoRates = s['auto_rates'] != '0';
     liveRates = LiveRates.fromJson(s['live_rates']);
+    recentConverterPairs = <String>[];
+    final String? recentRaw = s['converter_recent'];
+    if (recentRaw != null && recentRaw.isNotEmpty) {
+      try {
+        final dynamic decoded = jsonDecode(recentRaw);
+        if (decoded is List) {
+          for (final dynamic item in decoded) {
+            if (item is String && item.contains('>')) {
+              recentConverterPairs.add(item);
+            }
+          }
+        }
+      } catch (_) {
+        recentConverterPairs = <String>[];
+      }
+    }
   }
 
   Future<void> _loadAll() async {
@@ -402,6 +421,20 @@ class LedgerController extends ChangeNotifier {
     });
   }
 
+  /// Called when the rates screen opens: fetches only when automatic rates
+  /// are on and the cached snapshot is missing or stale (by age or by the
+  /// provider's own timestamp). Returns true when a refresh ran.
+  Future<bool> refreshRatesIfStale() async {
+    if (!autoRates || ratesBusy) {
+      return false;
+    }
+    final LiveRates? cached = liveRates;
+    if (cached != null && !cached.isStale) {
+      return false;
+    }
+    return refreshRates();
+  }
+
   /// Fetches fiat and crypto quotes. On success the snapshot is cached in the
   /// settings table; on failure the previous snapshot and manual rates stay.
   Future<bool> refreshRates() async {
@@ -412,7 +445,7 @@ class LedgerController extends ChangeNotifier {
     ratesError = null;
     notifyListeners();
     try {
-      final LiveRates fresh = await RatesService.fetch(cachedUsdIrr: liveRates?.usdIrr);
+      final LiveRates fresh = await RatesService.fetch(cached: liveRates);
       liveRates = fresh;
       await _repo.setSetting('live_rates', jsonEncode(fresh.toJson()));
       ratesBusy = false;
@@ -427,6 +460,20 @@ class LedgerController extends ChangeNotifier {
   }
 
   Future<void> setAutoRates(bool value) => updateSetting('auto_rates', value ? '1' : '0');
+
+  /// Remembers a converter pair ("HKD>USD") at the front of the recent list.
+  Future<void> addRecentConverterPair(String from, String to) async {
+    final String key = '$from>$to';
+    final List<String> next = <String>[key];
+    for (final String item in recentConverterPairs) {
+      if (item != key && next.length < 6) {
+        next.add(item);
+      }
+    }
+    recentConverterPairs = next;
+    notifyListeners();
+    await _repo.setSetting('converter_recent', jsonEncode(next));
+  }
 
   /// The live Rial rate for [currencyCode] when one is cached and online
   /// rates are switched on; null when the manual rate should be used.

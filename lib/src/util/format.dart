@@ -124,6 +124,21 @@ String formatDateLabel(
   return '$day $month $year';
 }
 
+/// Date and time together, for "source time" lines: "۱۸ آذر، ۰۳:۳۲" or
+/// "18 Dec, 03:32".
+String formatDateTimeShort(
+  DateTime date, {
+  required AppLocalizations l10n,
+  required bool fa,
+  required String dateStyle,
+}) {
+  final String day = formatDateLabel(date, l10n: l10n, fa: fa, dateStyle: dateStyle);
+  final String hh = date.hour.toString().padLeft(2, '0');
+  final String mm = date.minute.toString().padLeft(2, '0');
+  final String time = fa ? toPersianDigits('$hh:$mm') : '$hh:$mm';
+  return fa ? '$day، $time' : '$day, $time';
+}
+
 /// Compact month label for charts: "آذر" or "Dec".
 String formatMonthLabel(
   int year,

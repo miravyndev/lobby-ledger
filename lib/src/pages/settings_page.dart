@@ -396,7 +396,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           Text(l10n.appName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                           const SizedBox(height: 2),
                           Text(
-                            '${l10n.version} 0.3.0',
+                            '${l10n.version} 0.4.0',
                             style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                           ),
                         ],

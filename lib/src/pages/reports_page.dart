@@ -315,7 +315,7 @@ class _ReportsPageState extends State<ReportsPage> {
                             children: <Widget>[
                               Text(
                                 l10n.expense,
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -410,7 +410,7 @@ class _ReportsPageState extends State<ReportsPage> {
                   GroupedBars(
                     groups: bars,
                     height: 140,
-                    labelStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                    labelStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                   ),
                 ],
               ),

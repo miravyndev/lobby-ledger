@@ -109,9 +109,9 @@ class HomePage extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: <Widget>[
-                Positioned(
+                PositionedDirectional(
                   top: -44,
-                  right: -34,
+                  end: -34,
                   child: ArchWatermark(size: 210, color: accent, opacity: 0.13),
                 ),
                 Column(
@@ -291,7 +291,7 @@ class HomePage extends StatelessWidget {
                                     Text(
                                       weekdayShort(l10n, (today.subtract(Duration(days: 6 - i)).weekday + 1) % 7),
                                       style: TextStyle(
-                                        fontSize: 9,
+                                        fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
                                         color: i == 6 ? accent : AppColors.textMuted,
                                       ),
@@ -489,7 +489,7 @@ class _FlowStat extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                 ),
               ),
             ],
@@ -550,7 +550,7 @@ class _QuickAction extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
             ),
           ],
         ),

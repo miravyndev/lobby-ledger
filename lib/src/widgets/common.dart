@@ -362,3 +362,75 @@ Future<T?> showGlassSheet<T>(BuildContext context, WidgetBuilder builder) {
     },
   );
 }
+
+/// A rounded glass text field with an optional caption above it, used by the
+/// converter and calculator screens.
+class GlassField extends StatelessWidget {
+  const GlassField({
+    super.key,
+    required this.controller,
+    this.label,
+    this.hint,
+    this.onChanged,
+    this.keyboardType,
+    this.textDirection = TextDirection.ltr,
+    this.textAlign = TextAlign.start,
+    this.autofocus = false,
+  });
+
+  final TextEditingController controller;
+  final String? label;
+  final String? hint;
+  final ValueChanged<String>? onChanged;
+  final TextInputType? keyboardType;
+  final TextDirection textDirection;
+  final TextAlign textAlign;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
+    final Widget field = TextField(
+      controller: controller,
+      autofocus: autofocus,
+      keyboardType: keyboardType,
+      textDirection: textDirection,
+      textAlign: textAlign,
+      onChanged: onChanged,
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+        fontFeatures: AppText.tabular,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: Colors.white.withAlpha(12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withAlpha(24)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: accent.withAlpha(170), width: 1.4),
+        ),
+      ),
+    );
+    if (label == null) {
+      return field;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label!,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 6),
+        field,
+      ],
+    );
+  }
+}
