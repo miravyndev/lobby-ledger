@@ -2,7 +2,7 @@ name: build
 
 # Builds Lobby Ledger (لابی حساب) — universal APK + one per ABI — with Flutter
 # stable and JDK 17, runs the unit tests first, checks the APKs with
-# scripts/verify_apks.py, then publishes them to the v0.2.0 release.
+# scripts/verify_apks.py, then publishes them to the v0.3.0 release.
 #
 # The source tree lives in this repository. A guarded bootstrap step only falls
 # back to lobby-ledger-source.zip on the release when the checkout has no source
@@ -24,7 +24,7 @@ concurrency:
 
 env:
   FLUTTER_CHANNEL: stable
-  RELEASE_TAG: v0.2.0
+  RELEASE_TAG: v0.3.0
   SOURCE_TAG: v0.2.0
   SPLIT_ABIS: arm64-v8a armeabi-v7a x86_64
 
@@ -208,7 +208,7 @@ jobs:
           if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Lobby Ledger ${VERSION}" \
-              --notes-file docs/RELEASE_NOTES_v0.2.0.md
+              --notes-file docs/RELEASE_NOTES_v0.3.0.md
           fi
 
       - name: Upload APKs to the release
