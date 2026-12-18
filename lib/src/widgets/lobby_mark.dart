@@ -146,7 +146,7 @@ class LobbyBadge extends StatelessWidget {
         ),
         border: Border.all(color: accent.withAlpha(110), width: 1.2),
         boxShadow: <BoxShadow>[
-          BoxShadow(color: accent.withAlpha(34), blurRadius: size * 0.42, offset: const Offset(0, size * 0.14)),
+          BoxShadow(color: accent.withAlpha(34), blurRadius: size * 0.42, offset: Offset(0, size * 0.14)),
         ],
       ),
       padding: EdgeInsets.all(size * 0.16),
