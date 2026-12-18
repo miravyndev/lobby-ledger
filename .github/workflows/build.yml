@@ -14,6 +14,8 @@ name: build
 # (32-bit x86 was dropped in Flutter 3.35), so those are the split APKs.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -35,6 +37,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Apply the v0.2.0 source overlay staged in the repository
+        run: |
+          if ls overlay-v0.2.0.b64.* >/dev/null 2>&1; then
+            echo "Applying the committed v0.2.0 source overlay."
+            cat overlay-v0.2.0.b64.* | base64 -d > /tmp/ll-overlay.tar.xz
+            rm -rf /tmp/ll-local && mkdir -p /tmp/ll-local
+            tar -xJf /tmp/ll-overlay.tar.xz -C /tmp/ll-local
+            cp -a /tmp/ll-local/. .
+            rm -f overlay-v0.2.0.b64.*
+            find . -path ./.git -prune -o -type d -name '__pycache__' -print0 | xargs -0 -r rm -rf
+            git config user.name "Mr.Amirbey"
+            git config user.email "mr.amirabbaskananinejhad@gmail.com"
+            git add -A
+            if git diff --cached --quiet; then
+              echo "The overlay matches the repository; nothing to commit."
+            else
+              git commit -m "feat: apply the v0.2.0 source overlay (Turkish, TRY, localized built-ins)"
+              for attempt in 1 2 3 4 5; do
+                git fetch origin main
+                git rebase origin/main || git rebase --abort || true
+                if git push origin HEAD:main; then break; fi
+                sleep 6
+              done
+            fi
+            exit 0
+          fi
+          echo "No staged overlay in the repository."
 
       - name: Apply source overlay (only when the release carries one)
         env:
