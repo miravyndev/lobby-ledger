@@ -64,6 +64,9 @@ void main() {
       'catGift', 'catInvestment',
       'currencyTry', 'turkish', 'languageSystem',
       'dateJalali', 'dateGregorian',
+      'ratesTitle', 'ratesSubtitle', 'ratesRefresh', 'ratesAuto', 'ratesUpdated',
+      'ratesFiat', 'ratesCrypto', 'ratesError', 'cryptoBtc', 'cryptoEth',
+      'cryptoUsdt', 'cryptoTon', 'navRates',
       'gm1', 'gm2', 'gm3', 'gm4', 'gm5', 'gm6', 'gm7', 'gm8', 'gm9', 'gm10', 'gm11', 'gm12',
     ];
     for (final String key in required) {

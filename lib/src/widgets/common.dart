@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 import 'glass.dart';
+import 'lobby_mark.dart';
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle({super.key, required this.title, this.actionLabel, this.onAction});
@@ -15,20 +16,23 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 22, bottom: 10, start: 4, end: 4),
+      padding: const EdgeInsetsDirectional.only(top: 24, bottom: 10, start: 4, end: 4),
       child: Row(
         children: <Widget>[
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: 0.1,
-              ),
+          Container(
+            width: 3,
+            height: 15,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(2),
+              boxShadow: <BoxShadow>[BoxShadow(color: accent.withAlpha(110), blurRadius: 6)],
             ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(title, style: AppText.section),
           ),
           if (actionLabel != null && onAction != null)
             GestureDetector(
@@ -38,11 +42,7 @@ class SectionTitle extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
                   actionLabel!,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
                 ),
               ),
             ),
@@ -63,32 +63,53 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color accent = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.withAlpha(24),
-              border: Border.all(color: accent.withAlpha(60)),
+          SizedBox(
+            width: 76,
+            height: 76,
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: <Color>[accent.withAlpha(40), accent.withAlpha(6)],
+                    ),
+                  ),
+                ),
+                const Positioned(top: 2, child: LobbyMark(size: 30, color: AppColors.gold, glow: false)),
+                Positioned(
+                  bottom: 6,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surfaceHigh,
+                      border: Border.all(color: accent.withAlpha(90)),
+                    ),
+                    child: Icon(icon, color: accent, size: 17),
+                  ),
+                ),
+              ],
             ),
-            child: Icon(icon, color: accent, size: 30),
           ),
           const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
           ),
           if (subtitle != null) ...<Widget>[
             const SizedBox(height: 6),
             Text(
               subtitle!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, height: 1.6, color: AppColors.textSecondary),
+              style: const TextStyle(fontSize: 12.5, height: 1.65, color: AppColors.textSecondary),
             ),
           ],
         ],
@@ -119,17 +140,22 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = color ?? Theme.of(context).colorScheme.primary;
-    final Color fg = filled ? const Color(0xFF1A1200) : AppColors.textPrimary;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color accent = color ?? scheme.primary;
+    final Color deep = Color.lerp(accent, AppColors.ink, 0.32) ?? accent;
+    final Color fg = filled ? const Color(0xFF16100A) : AppColors.textPrimary;
     Widget content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        gradient: filled
-            ? LinearGradient(colors: <Color>[accent, accent.withAlpha(210)])
+        gradient: filled ? LobbyGradients.button(accent, deep) : null,
+        color: filled ? null : Colors.white.withAlpha(14),
+        border: Border.all(color: filled ? Colors.white.withAlpha(40) : Colors.white.withAlpha(26)),
+        boxShadow: filled
+            ? <BoxShadow>[
+                BoxShadow(color: accent.withAlpha(60), blurRadius: 18, offset: const Offset(0, 8)),
+              ]
             : null,
-        color: filled ? null : Colors.white.withAlpha(16),
-        border: Border.all(color: filled ? Colors.transparent : Colors.white.withAlpha(26)),
       ),
       child: Row(
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -169,19 +195,26 @@ class SheetSurface extends StatelessWidget {
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight ?? MediaQuery.of(context).size.height * 0.92),
       decoration: BoxDecoration(
-        color: AppColors.inkSoft,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-        border: Border.all(color: Colors.white.withAlpha(22)),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFF131A27), AppColors.inkSoft],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        border: Border.all(color: Colors.white.withAlpha(26)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(color: Colors.black.withAlpha(160), blurRadius: 40, offset: const Offset(0, -10)),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           const SizedBox(height: 10),
           Container(
-            width: 40,
+            width: 42,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.white.withAlpha(50),
+              color: Colors.white.withAlpha(60),
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -204,12 +237,7 @@ class SheetTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
       child: Row(
         children: <Widget>[
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-            ),
-          ),
+          Expanded(child: Text(title, style: AppText.title)),
           if (trailing != null) trailing!,
         ],
       ),
@@ -235,10 +263,14 @@ class GlassIconButton extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white.withAlpha(14),
-          border: Border.all(color: Colors.white.withAlpha(24)),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[Color(0x22FFFFFF), Color(0x0AFFFFFF)],
+          ),
+          border: Border.all(color: Colors.white.withAlpha(26)),
         ),
-        child: Icon(icon, size: size * 0.5, color: color ?? AppColors.textPrimary),
+        child: Icon(icon, size: size * 0.48, color: color ?? AppColors.textPrimary),
       ),
     );
     if (tooltip == null) {
@@ -260,7 +292,7 @@ class AppSnack {
       behavior: SnackBarBehavior.floating,
       backgroundColor: error ? const Color(0xFF3A1618) : AppColors.surfaceHigh,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: Colors.white.withAlpha(26)),
       ),
       duration: const Duration(milliseconds: 2600),
@@ -282,8 +314,11 @@ Future<bool> showConfirmDialog(
     builder: (BuildContext ctx) {
       return AlertDialog(
         backgroundColor: AppColors.surfaceHigh,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+          side: BorderSide(color: Colors.white.withAlpha(24)),
+        ),
+        title: Text(title, style: AppText.title),
         content: Text(
           message,
           style: const TextStyle(fontSize: 14, height: 1.7, color: AppColors.textSecondary),
@@ -317,7 +352,7 @@ Future<T?> showGlassSheet<T>(BuildContext context, WidgetBuilder builder) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withAlpha(130),
+    barrierColor: Colors.black.withAlpha(140),
     builder: (BuildContext ctx) {
       final double bottom = MediaQuery.of(ctx).viewInsets.bottom;
       return Padding(

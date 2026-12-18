@@ -12,9 +12,10 @@ per ABI, then fails (exit 1) when:
   * the bundled Flutter assets (the app icon and splash mark) are not inside
     the APK, or there is no classes.dex.
 
-It also prints, without failing, whether the binary manifest asks for the
-INTERNET permission: Lobby Ledger is built to be fully offline, so that line
-should read "not requested".
+It also checks the binary manifest: Lobby Ledger is offline-first, and since
+v0.3.0 it asks for INTERNET only for the live rates screen, so that line
+should read "REQUESTED" (the app icon, splash and package name must be there
+too).
 
 Usage: python3 scripts/verify_apks.py [--dist dist]
 """
@@ -124,8 +125,10 @@ def main() -> int:
         has_pkg, has_net = manifest_permissions(apk)
         print(f"   manifest package {'ok' if has_pkg else 'not found'}; "
               f"INTERNET permission {'REQUESTED' if has_net else 'not requested'}")
-        if has_net:
-            problems.append(f"{name}: asks for android.permission.INTERNET but the app is offline-only")
+        if not has_net:
+            problems.append(f"{name}: does not ask for android.permission.INTERNET (needed by the live rates screen)")
+        if not has_pkg:
+            problems.append(f"{name}: manifest package dev.miravyndev.lobbyledger not found")
 
         if is_universal:
             universal_abis = set(abis)
@@ -157,7 +160,7 @@ def main() -> int:
         for p in problems:
             print("  -", p)
         return 1
-    print("\nOK: every APK carries its Flutter engine, the bundled assets and no INTERNET permission.")
+    print("\nOK: every APK carries its Flutter engine and bundled assets, and only asks for INTERNET for rates.")
     return 0
 
 

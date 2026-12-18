@@ -177,7 +177,7 @@ class _TxEditorSheetState extends State<TxEditorSheet> {
     }
     setState(() => _saving = true);
     try {
-      if (cur.decimals > 0) {
+      if (cur.decimals > 0 && !ledger.autoRates) {
         await ledger.setRateFor(cur.code, rate);
       }
       final int rial = rialFromMinor(minor, cur, rate);

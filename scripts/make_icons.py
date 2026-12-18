@@ -32,20 +32,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
 
 # The palette from lib/src/theme/theme.dart.
-INK = (6, 8, 12)
-INK_SOFT = (11, 14, 21)
-SURFACE = (17, 21, 30)
-SURFACE_HIGH = (23, 28, 39)
-OUTLINE = (38, 45, 59)
-TEXT_PRIMARY = (247, 243, 234)
-TEXT_SECONDARY = (163, 171, 186)
-TEXT_MUTED = (107, 115, 130)
-GOLD = (255, 181, 71)
-GOLD_DEEP = (240, 140, 34)
-GOLD_LIGHT = (255, 240, 210)
+INK = (4, 6, 10)
+INK_SOFT = (10, 14, 22)
+SURFACE = (16, 21, 31)
+SURFACE_HIGH = (24, 32, 49)
+OUTLINE = (37, 48, 70)
+TEXT_PRIMARY = (248, 244, 234)
+TEXT_SECONDARY = (169, 178, 195)
+TEXT_MUTED = (108, 118, 136)
+GOLD = (247, 194, 107)
+GOLD_DEEP = (224, 142, 43)
+GOLD_LIGHT = (255, 231, 189)
 CORAL = (255, 122, 89)
 ROSE = (244, 114, 182)
-MINT = (67, 214, 160)
+MINT = (62, 224, 161)
 VIOLET = (167, 139, 250)
 
 
@@ -221,41 +221,74 @@ def _radial_glow(size, cx, cy, radius, color, strength):
     return arr
 
 
+def _ring_mask(S, inset_a=0.0, inset_b=0.020):
+    outer = squircle_alpha(S, inset=inset_a)
+    inner = squircle_alpha(S, inset=inset_b)
+    return Image.fromarray(
+        np.clip(np.asarray(outer, dtype=np.int16) - np.asarray(inner, dtype=np.int16), 0, 255).astype(np.uint8), "L"
+    )
+
+
 def render_icon(size=1024, ss=3):
-    """The full icon: squircle tile, warm glow, arch mark, hairline ring."""
+    """The full icon (v0.3.0): deep obsidian squircle tile, warm gold glow
+    behind the arch, a lit glass bevel and a hairline gold rim."""
     S = size * ss
     # Background at a modest resolution then scaled up: it is all smooth.
     B = 768
     bg = np.zeros((B, B, 3), dtype=np.float32)
-    base = _diag_gradient(B, [(0.0, _hex("1D2739")), (0.45, _hex("0E131D")), (1.0, _hex("06080C"))], 0.45)
+    base = _diag_gradient(B, [(0.0, _hex("283650")), (0.42, _hex("101827")), (1.0, _hex("04060A"))], 0.45)
     bg += np.asarray(base.convert("RGB"), dtype=np.float32)
-    bg += _radial_glow(B, 0.50, 0.50, 0.44, GOLD, 0.30)
-    bg += _radial_glow(B, 0.08, 0.94, 0.40, VIOLET, 0.20)
-    bg += _radial_glow(B, 0.94, 0.08, 0.36, CORAL, 0.14)
+    bg += _radial_glow(B, 0.50, 0.56, 0.42, GOLD, 0.34)
+    bg += _radial_glow(B, 0.10, 0.94, 0.42, VIOLET, 0.20)
+    bg += _radial_glow(B, 0.94, 0.06, 0.38, CORAL, 0.18)
     bg_img = Image.fromarray(np.clip(bg + 0.5, 0, 255).astype(np.uint8), "RGB").resize((S, S), Image.LANCZOS)
     canvas = bg_img.convert("RGBA")
 
-    # Mark.
+    # Study the mark: a soft gold halo first, then the mark itself.
     main_mask, spark_mask = mark_masks(S)
+    halo_alpha = np.asarray(main_mask, dtype=np.float32)
+    # cheap wide glow: blur the mask by downscale/upscale.
+    small = Image.fromarray(halo_alpha.astype(np.uint8), "L").resize((S // 12, S // 12), Image.LANCZOS)
+    wide = small.resize((S, S), Image.LANCZOS)
+    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    glow.alpha_composite(Image.new("RGBA", (S, S), _rgba(GOLD, 0)), (0, 0))
+    glow.putalpha(Image.fromarray((np.asarray(wide, dtype=np.float32) * 0.34).astype(np.uint8), "L"))
+    glow = Image.composite(Image.new("RGBA", (S, S), _rgba(GOLD, 255)), Image.new("RGBA", (S, S), (0, 0, 0, 0)), glow.getchannel("A"))
+    canvas.alpha_composite(glow)
+
     gold = _vertical_gradient(S, [
-        (0.0, _hex("FFF3DA")),
-        (0.20, _hex("FFD48A")),
+        (0.0, GOLD_LIGHT),
+        (0.22, _hex("FFD98F")),
         (0.55, GOLD),
-        (0.80, _hex("FF9A35")),
+        (0.80, _hex("F0A24A")),
         (1.0, GOLD_DEEP),
     ])
     canvas.alpha_composite(_layer(gold, main_mask))
-    spark_grad = _vertical_gradient(S, [(0.0, _hex("FFC3AC")), (1.0, CORAL)])
+    # Top-lit highlight on the mark.
+    hi = _vertical_gradient(S, [(0.0, _hex("FFFFFF")), (0.35, _hex("FFFFFF")), (0.42, GOLD_LIGHT)])
+    hi_mask = Image.fromarray(
+        (np.asarray(main_mask, dtype=np.float32) * 0.30 * np.clip(1.0 - np.linspace(0, 1, S)[:, None] * 2.4, 0, 1)).astype(np.uint8),
+        "L",
+    )
+    canvas.alpha_composite(_layer(hi, hi_mask))
+    spark_grad = _vertical_gradient(S, [(0.0, _hex("FFD9C9")), (1.0, CORAL)])
     canvas.alpha_composite(_layer(spark_grad, spark_mask))
+
+    # Lit glass bevel just inside the edge: bright at the top, fading down.
+    bevel = _ring_mask(S, inset_a=0.038, inset_b=0.052)
+    bevel_grad = _vertical_gradient(S, [
+        (0.0, _hex("FFFFFF")),
+        (0.30, _hex("FFE7BD")),
+        (0.55, GOLD),
+        (1.0, _hex("FF7A59")),
+    ])
+    canvas.alpha_composite(_layer(bevel_grad, bevel, opacity=0.22))
 
     # Hairline ring just inside the tile edge.
     outer = squircle_alpha(S, inset=0.0)
-    inner = squircle_alpha(S, inset=0.020)
-    ring = Image.fromarray(
-        np.clip(np.asarray(outer, dtype=np.int16) - np.asarray(inner, dtype=np.int16), 0, 255).astype(np.uint8), "L"
-    )
-    ring_grad = _vertical_gradient(S, [(0.0, _hex("FFE9BE")), (0.5, GOLD), (1.0, _hex("C77A1E"))])
-    canvas.alpha_composite(_layer(ring_grad, ring, opacity=0.50))
+    ring = _ring_mask(S, inset_a=0.0, inset_b=0.018)
+    ring_grad = _vertical_gradient(S, [(0.0, _hex("FFF3DA")), (0.45, GOLD), (1.0, _hex("C77A1E"))])
+    canvas.alpha_composite(_layer(ring_grad, ring, opacity=0.72))
 
     # Squircle clip.
     alpha = outer

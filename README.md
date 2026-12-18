@@ -8,25 +8,48 @@ weeks, and a phone that is often the only computer in the room. It is made by
 
 <img src="docs/lobby-ledger-hero.png" width="360" alt="Lobby Ledger home screen on a titanium-framed phone" />
 
-Everything is offline. The app does not even hold the `INTERNET` permission, so
-there is no account to make, no server to trust and no telemetry to opt out of.
-Your numbers sit in a SQLite file inside the app's private storage until you
-export them yourself.
+Your ledger lives offline: no account, no server, no telemetry. The one screen
+that uses the internet is the **live rates** page, which fetches public fiat
+and crypto prices; every number of your own sits in a SQLite file inside the
+app's private storage until you export it yourself.
 
 ## Download
 
-Every build of **v0.2.0** is attached to the
-[release page](https://github.com/miravyndev/lobby-ledger/releases/tag/v0.2.0):
+Every build of **v0.3.0** is attached to the
+[release page](https://github.com/miravyndev/lobby-ledger/releases/tag/v0.3.0):
 
 | File | Use it when |
 | --- | --- |
-| `lobby-ledger-0.2.0-universal.apk` | you just want it to install on any phone |
-| `lobby-ledger-0.2.0-arm64-v8a.apk` | most phones from the last several years (smaller download) |
-| `lobby-ledger-0.2.0-armeabi-v7a.apk` | older 32-bit phones |
-| `lobby-ledger-0.2.0-x86_64.apk` | Android emulators and x86 tablets |
+| `lobby-ledger-0.3.0-universal.apk` | you just want it to install on any phone |
+| `lobby-ledger-0.3.0-arm64-v8a.apk` | most phones from the last several years (smaller download) |
+| `lobby-ledger-0.3.0-armeabi-v7a.apk` | older 32-bit phones |
+| `lobby-ledger-0.3.0-x86_64.apk` | Android emulators and x86 tablets |
 
 Android 7.0 (API 24) or newer. To install, open the APK on the phone and allow
 "install unknown apps" for your file manager or browser when Android asks.
+
+## What is new in v0.3.0
+
+- **Live rates** (`نرخ ارز و رمزارز`) — a new screen with the dollar, euro,
+  dirham and lira in Toman plus Bitcoin, Ethereum, Tether and Toncoin in USD
+  and Toman, fetched from free public APIs with no key (open.er-api.com with
+  frankfurter.dev as fallback for fiat, CoinGecko for crypto). The last good
+  snapshot is cached in the app's SQLite settings table with its timestamp and
+  source; the screen has a manual refresh button, an automatic-refresh switch
+  (12-hour freshness), a clear error line when the phone is offline, and falls
+  back to the hand-typed rates in Settings. Foreign-currency entries use the
+  live rate when it is available and the manual rate otherwise.
+- **A new look** — the app was redrawn around The Lobby's obsidian glass and
+  gold: a vector arch mark drawn in code, a balance hero with an arch
+  watermark, month flow bar and net tile, a 7-day spending strip, a four-up
+  quick action row (expense, income, transfer, rates), restyled transaction
+  rows, icon badges, glass dock and buttons, a real type scale with tabular
+  figures for money, and refreshed launcher artwork. High-resolution design
+  mockups live in `docs/design/`.
+- **Everything from v0.2.0 and v0.1.0 stays:** the built-in names in three
+  languages, Gregorian calendar choice, Turkish lira, offline SQLite with no
+  account, Toman/Rial, budgets, debts, recurring rules, reports, CSV, the
+  password-locked `.llb` backup and the PIN / biometric lock.
 
 ## What is in v0.2.0
 
@@ -70,7 +93,11 @@ Android 7.0 (API 24) or newer. To install, open the APK on the phone and allow
 
 Lobby Ledger is built to be boring about data:
 
-- no `INTERNET` permission in `AndroidManifest.xml`;
+- `INTERNET` is declared for one reason only: the live rates screen, which
+  calls `open.er-api.com` (or `api.frankfurter.dev`) and
+  `api.coingecko.com` to read public prices. No request carries anything about
+  you or your ledger, and no other screen opens a connection. Turn automatic
+  rates off and it never calls anything unless you tap refresh;
 - `android:allowBackup="false"`, so Android's cloud backup does not copy the
   database out of the phone either;
 - no analytics, no crash reporter, no ads, no third-party SDK beyond SQLite,
@@ -80,19 +107,22 @@ Lobby Ledger is built to be boring about data:
 
 ## Design
 
-The look is dark ink (`#06080C`) with one warm gold accent, big rounded cards,
-hairline borders and a soft glass gradient on the important surfaces. It leans
-on Material 3 for the controls and on the readable, quiet card layout of modern
-messaging apps for the home screen; the layouts, widgets and painter code are
-all written from scratch for this app. The Persian text follows the phone's
-system font, so it stays legible with the reader's own font settings.
+Obsidian ink (`#04060A`) with The Lobby's warm gold (`#F7C26B`) and a coral
+spark, three levels of surface, hairline glass borders and gradients that read
+as light. The home screen leads with a balance hero (arch watermark, big
+tabular total, income/expense/net chips, a month flow bar) followed by a 7-day
+spend strip, a four-up quick action row and the recent transactions. The
+bottom dock, buttons, badges and empty states share one squircle language.
+Everything — layouts, widgets and the mark itself — is drawn from scratch in
+code; the Persian text follows the phone's system font.
 
-The launcher icon is drawn in code (`scripts/make_icons.py`): a pointed Persian
-arch standing on a plinth with three rising ledger bars inside and a small
-coral spark — a hall (a *lobby*) that is also a chart. `brand/icon-master.png`
-is the master artwork; the script regenerates the in-app icon, splash mark,
-Android 12 splash icon, every launcher density (legacy and adaptive) and the
-hero mockup in `docs/`.
+The mark (`lib/src/widgets/lobby_mark.dart`, mirrored by
+`scripts/make_icons.py`) is a pointed Persian arch standing on a plinth with
+three rising ledger bars inside and a coral spark — a hall (a *lobby*) that is
+also a chart. `brand/icon-master.png` is the master artwork; the script
+regenerates the in-app icon, splash mark, Android 12 splash icon, every
+launcher density (legacy and adaptive), the hero mockup in `docs/` and the
+design boards in `docs/design/`.
 
 ## Build from source
 
@@ -112,7 +142,7 @@ builds come from `flutter build apk --release --split-per-abi`.
 The same steps run in `.github/workflows/build.yml` on every push to `main` and
 by hand through *workflow_dispatch*: it runs the analyzer and the unit tests,
 builds the universal APK and the three split APKs, verifies them with
-`scripts/verify_apks.py`, and uploads them to the `v0.2.0` release.
+`scripts/verify_apks.py`, and uploads them to the `v0.3.0` release.
 
 To regenerate the brand images (needs Pillow with `libraqm` for the Persian text
 in the mockup):
@@ -143,13 +173,16 @@ python3 scripts/make_icons.py
 - `test/backup_crypto_test.dart` — PBKDF2-HMAC-SHA256 test vectors, encrypt and
   decrypt round trip, fresh salt/IV per call, wrong password, tampered
   ciphertext and damaged MAC.
+- `test/rates_test.dart` — the cached live-rates snapshot round trip, stale
+  detection, malformed input handling and the fiat/crypto JSON shapes the
+  endpoints return.
 
 ## Project layout
 
 ```
 lib/
   main.dart                     entry point
-  l10n/app_en.arb, app_fa.arb, app_tr.arb   every string, 299 keys each (generated into lib/l10n/gen)
+  l10n/app_en.arb, app_fa.arb, app_tr.arb   every string, 329 keys each (generated into lib/l10n/gen)
   src/
     domain/                     pure Dart, unit-tested:
       jalali.dart               Jalali <-> Gregorian (port of jalaali-js)
@@ -158,6 +191,7 @@ lib/
       ledger_math.dart          balances, totals, budgets, debts, recurring, search
       csv_codec.dart            transactions CSV + JSON backup snapshot
       backup_crypto.dart        PBKDF2 + AES-256-CBC + HMAC envelope
+      rates.dart                live fiat and crypto quotes, cached snapshot model
       seed.dart                 built-in accounts and categories with stable keys (fa / en / tr)
     data/
       models.dart               Account, Category, LedgerTx, Budget, Debt, RecurringRule
@@ -167,8 +201,8 @@ lib/
       ledger_controller.dart    ChangeNotifier state, settings, lock, import/restore
     pages/                      shell, splash, lock, home, transactions, editor sheet,
                                 reports, budgets, accounts, categories, debts,
-                                recurring, backup, settings, more
-    widgets/                    glass cards, charts, Jalali picker, tiles, pills
+                                recurring, backup, settings, more, rates
+    widgets/                    glass cards, Lobby mark, charts, Jalali picker, tiles, pills
     theme/                      palette, radii and the Material 3 dark theme
     platform/native_bridge.dart MethodChannel client
     util/                       number/date formatting and l10n helpers
@@ -180,7 +214,7 @@ android/app/src/main/
 test/                         unit tests
 scripts/make_icons.py         every icon, splash and the hero mockup
 scripts/verify_apks.py        APK checks run in CI before a release
-docs/                         release notes and the hero mockup
+docs/                         release notes, the hero mockup and docs/design/ boards
 brand/                        master artwork
 ```
 

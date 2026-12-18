@@ -15,6 +15,7 @@ import '../data/repository.dart';
 import '../domain/csv_codec.dart';
 import '../domain/ledger_math.dart';
 import '../domain/money.dart';
+import '../domain/rates.dart';
 import '../domain/seed.dart';
 
 class CsvImportResult {
@@ -51,6 +52,14 @@ class LedgerController extends ChangeNotifier {
   double rateEur = 0;
   double rateAed = 0;
   double rateTry = 0;
+
+  /// Live exchange rates (v0.3.0). When [autoRates] is on and a snapshot is
+  /// cached, these win over the hand-typed rates; otherwise the manual rates
+  /// above stay in charge.
+  bool autoRates = true;
+  LiveRates? liveRates;
+  bool ratesBusy = false;
+  String? ratesError;
 
   /// The language the interface actually runs in right now.
   String get languageCode {
@@ -89,6 +98,7 @@ class LedgerController extends ChangeNotifier {
       locked = lockEnabled && pinHash.isNotEmpty;
       bootError = null;
       ready = true;
+      _autoRefreshRates();
     } catch (error) {
       bootError = error.toString();
       ready = false;
@@ -127,6 +137,8 @@ class LedgerController extends ChangeNotifier {
     rateEur = double.tryParse(s['rate_eur'] ?? '') ?? 0;
     rateAed = double.tryParse(s['rate_aed'] ?? '') ?? 0;
     rateTry = double.tryParse(s['rate_try'] ?? '') ?? 0;
+    autoRates = s['auto_rates'] != '0';
+    liveRates = LiveRates.fromJson(s['live_rates']);
   }
 
   Future<void> _loadAll() async {
@@ -355,6 +367,9 @@ class LedgerController extends ChangeNotifier {
       case 'rate_try':
         rateTry = double.tryParse(value) ?? 0;
         break;
+      case 'auto_rates':
+        autoRates = value == '1';
+        break;
       default:
         break;
     }
@@ -371,7 +386,66 @@ class LedgerController extends ChangeNotifier {
   Future<void> setMultiCurrency(bool value) => updateSetting('multi_currency', value ? '1' : '0');
   Future<void> setBiometric(bool value) => updateSetting('biometric', value ? '1' : '0');
 
+  /// Refreshes the live rates when automatic updates are on and the cached
+  /// snapshot is missing or old. Runs in the background; failures are kept in
+  /// [ratesError] and never block startup.
+  void _autoRefreshRates() {
+    if (!autoRates || ratesBusy) {
+      return;
+    }
+    final LiveRates? cached = liveRates;
+    if (cached != null && !cached.isStale) {
+      return;
+    }
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      refreshRates();
+    });
+  }
+
+  /// Fetches fiat and crypto quotes. On success the snapshot is cached in the
+  /// settings table; on failure the previous snapshot and manual rates stay.
+  Future<bool> refreshRates() async {
+    if (ratesBusy) {
+      return false;
+    }
+    ratesBusy = true;
+    ratesError = null;
+    notifyListeners();
+    try {
+      final LiveRates fresh = await RatesService.fetch(cachedUsdIrr: liveRates?.usdIrr);
+      liveRates = fresh;
+      await _repo.setSetting('live_rates', jsonEncode(fresh.toJson()));
+      ratesBusy = false;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      ratesBusy = false;
+      ratesError = error is RatesUnavailable ? error.message : error.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> setAutoRates(bool value) => updateSetting('auto_rates', value ? '1' : '0');
+
+  /// The live Rial rate for [currencyCode] when one is cached and online
+  /// rates are switched on; null when the manual rate should be used.
+  double? liveRateFor(String currencyCode) {
+    if (!autoRates) {
+      return null;
+    }
+    final double? value = liveRates?.fiat[currencyCode];
+    if (value == null || value <= 0) {
+      return null;
+    }
+    return value;
+  }
+
   double rateFor(String currencyCode) {
+    final double? live = liveRateFor(currencyCode);
+    if (live != null) {
+      return live;
+    }
     switch (currencyCode) {
       case 'USD':
         return rateUsd;

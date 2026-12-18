@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No INTERNET permission on purpose: Lobby Ledger is fully offline. -->
+    <!-- INTERNET is only for the live rates screen (public fiat and crypto
+         quotes). The ledger itself never leaves the phone. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <queries>

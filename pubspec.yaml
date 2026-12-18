@@ -1,7 +1,7 @@
 name: lobby_ledger
 description: "Lobby Ledger (لابی حساب): an offline personal and family bookkeeping app from The Lobby."
 publish_to: "none"
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.6.0
@@ -14,7 +14,8 @@ dependencies:
     sdk: flutter
   intl: any
 
-  # Local SQLite database. Nothing in this app talks to the network.
+  # Local SQLite database. The ledger stays on the phone; only the live rates
+  # screen uses the network (plain dart:io HttpClient, no extra package).
   sqflite: ^2.3.3
   path: ^1.9.0
   path_provider: ^2.1.4

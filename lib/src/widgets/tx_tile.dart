@@ -61,10 +61,10 @@ class TxTile extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: <Widget>[
-            IconBadge(icon: icon, color: tint, size: 44),
+            IconBadge(icon: icon, color: tint, size: 46, radius: 15),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -74,16 +74,16 @@ class TxTile extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                   ),
                   if (subtitle.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: 3),
                       child: Text(
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                       ),
                     ),
                 ],
@@ -95,14 +95,19 @@ class TxTile extends StatelessWidget {
               children: <Widget>[
                 Text(
                   signed,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: amountColor),
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w900,
+                    color: amountColor,
+                    fontFeatures: AppText.tabular,
+                  ),
                 ),
                 if (showDate)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       shortDate(dateFromKey(tx.date), fa: fa, dateStyle: ledger.dateStyle),
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontFeatures: AppText.tabular),
                     ),
                   ),
               ],

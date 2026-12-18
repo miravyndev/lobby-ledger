@@ -6,8 +6,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 
-/// Ink background with two soft accent glows. Painted once per screen; no
-/// blur filter, just radial gradients, so it stays smooth on weak phones.
+/// Obsidian backdrop with three soft radial lights (accent top-right, coral
+/// bottom-left, a violet hint) and a very faint grain-free sheen. Painted
+/// with gradients only, no blur filter, so it stays smooth on weak phones.
 class AppBackground extends StatelessWidget {
   const AppBackground({super.key, required this.accent, required this.child});
 
@@ -20,23 +21,41 @@ class AppBackground extends StatelessWidget {
       children: <Widget>[
         const Positioned.fill(child: ColoredBox(color: AppColors.ink)),
         Positioned(
-          top: -160,
-          right: -120,
+          top: -210,
+          right: -150,
           child: IgnorePointer(
             child: Container(
-              width: 380,
-              height: 380,
+              width: 460,
+              height: 460,
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  colors: <Color>[accent.withAlpha(46), accent.withAlpha(0)],
+                  colors: <Color>[accent.withAlpha(52), accent.withAlpha(0)],
                 ),
               ),
             ),
           ),
         ),
         Positioned(
-          bottom: -180,
-          left: -140,
+          bottom: -220,
+          left: -170,
+          child: IgnorePointer(
+            child: Container(
+              width: 500,
+              height: 500,
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: <Color>[
+                    const Color(0xFFFF7A59).withAlpha(26),
+                    const Color(0xFFFF7A59).withAlpha(0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 260,
+          left: -220,
           child: IgnorePointer(
             child: Container(
               width: 420,
@@ -44,8 +63,8 @@ class AppBackground extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   colors: <Color>[
-                    const Color(0xFFFF7A59).withAlpha(22),
-                    const Color(0xFFFF7A59).withAlpha(0),
+                    const Color(0xFF7C6BF5).withAlpha(20),
+                    const Color(0xFF7C6BF5).withAlpha(0),
                   ],
                 ),
               ),
@@ -58,8 +77,9 @@ class AppBackground extends StatelessWidget {
   }
 }
 
-/// A translucent gradient card with a hairline border. [blur] adds a
-/// BackdropFilter for the hero card and bottom sheets; list cards leave it off.
+/// A translucent gradient card with a bright top edge and a hairline border.
+/// [blur] adds a BackdropFilter for the hero cards and bottom sheets; list
+/// cards leave it off so scrolling stays cheap.
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -72,6 +92,7 @@ class GlassCard extends StatelessWidget {
     this.borderColor,
     this.margin,
     this.background,
+    this.elevated = false,
   });
 
   final Widget child;
@@ -83,6 +104,7 @@ class GlassCard extends StatelessWidget {
   final Color? borderColor;
   final EdgeInsetsGeometry? margin;
   final Color? background;
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) {
@@ -93,13 +115,18 @@ class GlassCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         gradient: gradient ??
             (background == null
-                ? LinearGradient(
+                ? const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: <Color>[Colors.white.withAlpha(20), Colors.white.withAlpha(6)],
+                    colors: <Color>[Color(0x16FFFFFF), Color(0x08FFFFFF)],
                   )
                 : null),
-        border: Border.all(color: borderColor ?? Colors.white.withAlpha(22), width: 1),
+        border: Border.all(color: borderColor ?? Colors.white.withAlpha(24), width: 1),
+        boxShadow: elevated
+            ? <BoxShadow>[
+                BoxShadow(color: Colors.black.withAlpha(90), blurRadius: 30, offset: const Offset(0, 16)),
+              ]
+            : null,
       ),
       child: child,
     );
@@ -107,7 +134,7 @@ class GlassCard extends StatelessWidget {
       content = ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
           child: content,
         ),
       );
@@ -115,11 +142,7 @@ class GlassCard extends StatelessWidget {
       content = ClipRRect(borderRadius: BorderRadius.circular(radius), child: content);
     }
     if (onTap != null) {
-      content = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: content,
-      );
+      content = PressScale(onTap: onTap, child: content);
     }
     if (margin != null) {
       return Padding(padding: margin!, child: content);
@@ -154,7 +177,7 @@ class _PressScaleState extends State<PressScale> {
       onTap: widget.onTap,
       child: AnimatedScale(
         scale: _down ? widget.scale : 1,
-        duration: const Duration(milliseconds: 110),
+        duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
         child: widget.child,
       ),

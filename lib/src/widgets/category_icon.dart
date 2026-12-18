@@ -62,11 +62,15 @@ class IconBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color.withAlpha(34),
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: color.withAlpha(70), width: 1),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[color.withAlpha(58), color.withAlpha(16)],
+        ),
+        border: Border.all(color: color.withAlpha(80), width: 1),
       ),
-      child: Icon(icon, color: color, size: iconSize ?? size * 0.52),
+      child: Icon(icon, color: color, size: iconSize ?? size * 0.5),
     );
   }
 }

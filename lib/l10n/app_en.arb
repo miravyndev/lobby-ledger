@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "about": "About",
-  "aboutText": "Lobby Ledger is a small, fully offline bookkeeping app from The Lobby. Nothing here needs an account or the internet, and every number stays on this phone. Built for Toman and Rial, the Persian and Gregorian calendars, and the way we actually spend.",
+  "aboutText": "Lobby Ledger is a small bookkeeping app from The Lobby. Your numbers stay on this phone, and the only screen that ever touches the internet is the live rates page. Built for Toman and Rial, the Persian and Gregorian calendars, and the way we actually spend.",
   "accent": "Accent colour",
   "accentCoral": "Coral",
   "accentGold": "Gold",
@@ -149,6 +149,7 @@
   "importEmpty": "No transactions were found in that file.",
   "importFailed": "Import failed. The file could not be read.",
   "importMode": "Import mode",
+  "importModeMessage": "{count, plural, =1{1 transaction found in the file. Add it to your data, or replace all existing transactions with it?} other{{count} transactions found in the file. Add them to your data, or replace all existing transactions with them?}}",
   "@importModeMessage": {
     "placeholders": {
       "count": {
@@ -156,7 +157,6 @@
       }
     }
   },
-  "importModeMessage": "{count, plural, =1{1 transaction found in the file. Add it to your data, or replace all existing transactions with it?} other{{count} transactions found in the file. Add them to your data, or replace all existing transactions with them?}}",
   "importReplace": "Replace all",
   "income": "Income",
   "incomeByCategory": "Income by category",
@@ -186,7 +186,7 @@
   "monthlyTrend": "Monthly trend",
   "moreTitle": "More",
   "multiCurrency": "Foreign currencies",
-  "multiCurrencyDesc": "Record in dollars, euros, lira or dirhams as well. You set the rates yourself.",
+  "multiCurrencyDesc": "Record in dollars, euros, lira or dirhams as well. Type the rates yourself, or let the live rates page fill them in.",
   "nameRequired": "Enter a name first.",
   "navBudgets": "Budgets",
   "navHome": "Home",
@@ -221,8 +221,8 @@
   "noTransactionsHint": "Tap + to record your first income or expense.",
   "noTransactionsYet": "No transactions yet",
   "note": "Note",
-  "offlineNoteBody": "Lobby Ledger has no internet permission at all. Your numbers never leave this phone unless you export them yourself.",
-  "offlineNoteTitle": "Nothing leaves your phone",
+  "offlineNoteBody": "Every number lives on this phone. The only time Lobby Ledger opens a connection is on the rates page, to fetch public exchange and crypto prices; nothing about you or your ledger is sent anywhere.",
+  "offlineNoteTitle": "Your ledger stays on your phone",
   "openingBalance": "Opening balance",
   "otherCategories": "Other",
   "overBudgetBy": "Over by {amount}",
@@ -265,7 +265,7 @@
   "rateLabel": "Exchange rate",
   "rateRequired": "Enter the exchange rate first.",
   "rates": "Rates",
-  "ratesHint": "Typed by hand. Lobby Ledger has no internet permission, so it never fetches them.",
+  "ratesHint": "Typed by hand. These are the fallback when live rates are switched off or the phone is offline.",
   "recentTransactions": "Recent transactions",
   "recurring": "Recurring",
   "recurringSubtitle": "Bills and payments that repeat",
@@ -276,6 +276,9 @@
   "reports": "Reports",
   "reportsSubtitle": "Where the money goes",
   "restore": "Restore",
+  "restoreDesc": "Open a .llb backup or a JSON snapshot.",
+  "restoreEncrypted": "Restore encrypted backup",
+  "restoreWarning": "{count, plural, =1{Replace everything on this phone with the 1 transaction in this backup?} other{Replace everything on this phone with the {count} transactions in this backup?}}",
   "@restoreWarning": {
     "placeholders": {
       "count": {
@@ -283,9 +286,6 @@
       }
     }
   },
-  "restoreDesc": "Open a .llb backup or a JSON snapshot.",
-  "restoreEncrypted": "Restore encrypted backup",
-  "restoreWarning": "{count, plural, =1{Replace everything on this phone with the 1 transaction in this backup?} other{Replace everything on this phone with the {count} transactions in this backup?}}",
   "resultsCount": "{count, plural, =1{1 transaction} other{{count} transactions}}",
   "@resultsCount": {
     "placeholders": {
@@ -333,5 +333,35 @@
   "wdWed": "Wed",
   "working": "Working…",
   "wrongPasswordOrFile": "Wrong password or damaged file.",
-  "year": "Year"
+  "year": "Year",
+  "ratesTitle": "Exchange & crypto rates",
+  "ratesSubtitle": "Live dollar, dirham, lira and crypto prices",
+  "ratesHero": "Today's market",
+  "ratesUpdated": "Last updated: {when}",
+  "ratesNever": "No rates fetched yet",
+  "ratesRefresh": "Refresh rates",
+  "ratesAuto": "Fetch rates automatically",
+  "ratesAutoDesc": "Rates refresh by themselves when the cached ones get old. Offline, your manual rates or the last saved snapshot are used.",
+  "ratesFiat": "Currencies (Toman)",
+  "ratesCrypto": "Crypto",
+  "ratesError": "Couldn't fetch rates. The last saved or manual rates are still in use.",
+  "ratesLiveNote": "This screen is the only part of the app that uses the internet; everything else works offline.",
+  "ratesLiveApplied": "Live rate applied",
+  "ratesManual": "Manual rate",
+  "ratesSource": "Source: {source}",
+  "ratesNow": "just now",
+  "ratesMinutesAgo": "{n} min ago",
+  "ratesHoursAgo": "{n} h ago",
+  "ratesDaysAgo": "{n} d ago",
+  "cryptoBtc": "Bitcoin",
+  "cryptoEth": "Ethereum",
+  "cryptoUsdt": "Tether",
+  "cryptoTon": "Toncoin",
+  "navRates": "Rates",
+  "homeNet": "Net this month",
+  "homeFlow": "This month's flow",
+  "homeWeek": "Last 7 days",
+  "homeQuick": "Quick add",
+  "ratesUsdInToman": "Dollar in Toman",
+  "ratesCryptoInUsd": "USD"
 }

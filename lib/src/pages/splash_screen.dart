@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/theme.dart';
 import '../util/l10n_ext.dart';
 import '../widgets/glass.dart';
+import '../widgets/lobby_mark.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -45,16 +46,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               scale: Tween<double>(begin: 0.94, end: 1.04).animate(
                 CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(28),
-                child: Image.asset('assets/app_icon.png', width: 108, height: 108),
-              ),
+              child: LobbyBadge(size: 104, accent: accent),
             ),
             const SizedBox(height: 18),
-            Text(
-              l10n.appName,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.textPrimary),
-            ),
+            Text(l10n.appName, style: AppText.screenTitle.copyWith(fontSize: 22)),
             const SizedBox(height: 4),
             Text(
               l10n.appTagline,

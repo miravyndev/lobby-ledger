@@ -1,5 +1,5 @@
-// The main shell: a glass bottom bar with five destinations, an animated
-// page switch and the round add button.
+// The main shell: a floating glass dock with five destinations, an animated
+// page switch and the glowing add button.
 
 import 'package:flutter/material.dart';
 
@@ -31,6 +31,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final Color accent = Theme.of(context).colorScheme.primary;
+    final Color deep = accentDeepColor(context.ledger.accentIndex);
     final List<Widget> pages = <Widget>[
       HomePage(onOpenTab: _openTab),
       const TransactionsPage(),
@@ -41,7 +42,7 @@ class _AppShellState extends State<AppShell> {
     final List<_Dest> dests = <_Dest>[
       _Dest(Icons.home_rounded, l10n.navHome),
       _Dest(Icons.receipt_long_rounded, l10n.navTransactions),
-      _Dest(Icons.pie_chart_rounded, l10n.navReports),
+      _Dest(Icons.donut_large_rounded, l10n.navReports),
       _Dest(Icons.savings_rounded, l10n.navBudgets),
       _Dest(Icons.grid_view_rounded, l10n.navMore),
     ];
@@ -54,12 +55,12 @@ class _AppShellState extends State<AppShell> {
         body: SafeArea(
           bottom: false,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
+            duration: const Duration(milliseconds: 280),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeIn,
             transitionBuilder: (Widget child, Animation<double> animation) {
               final Animation<Offset> slide = Tween<Offset>(
-                begin: const Offset(0, 0.02),
+                begin: const Offset(0, 0.025),
                 end: Offset.zero,
               ).animate(animation);
               return FadeTransition(opacity: animation, child: SlideTransition(position: slide, child: child));
@@ -70,28 +71,33 @@ class _AppShellState extends State<AppShell> {
             ),
           ),
         ),
-        floatingActionButton: SizedBox(
-          width: 58,
-          height: 58,
-          child: FloatingActionButton(
-            onPressed: () => showTxEditor(context),
-            backgroundColor: accent,
-            foregroundColor: const Color(0xFF1A1200),
-            elevation: 4,
-            shape: const CircleBorder(),
-            child: const Icon(Icons.add_rounded, size: 30),
+        floatingActionButton: PressScale(
+          scale: 0.92,
+          onTap: () => showTxEditor(context),
+          child: Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(21),
+              gradient: LobbyGradients.button(accent, deep),
+              border: Border.all(color: Colors.white.withAlpha(70)),
+              boxShadow: <BoxShadow>[
+                BoxShadow(color: accent.withAlpha(110), blurRadius: 24, offset: const Offset(0, 10)),
+              ],
+            ),
+            child: const Icon(Icons.add_rounded, size: 32, color: Color(0xFF171007)),
           ),
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         bottomNavigationBar: Container(
-          margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
           decoration: BoxDecoration(
-            color: AppColors.surface.withAlpha(242),
+            gradient: LobbyGradients.dock,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: Colors.white.withAlpha(24)),
+            border: Border.all(color: Colors.white.withAlpha(28)),
             boxShadow: <BoxShadow>[
-              BoxShadow(color: Colors.black.withAlpha(110), blurRadius: 26, offset: const Offset(0, 10)),
+              BoxShadow(color: Colors.black.withAlpha(150), blurRadius: 30, offset: const Offset(0, 14)),
             ],
           ),
           child: Row(
@@ -140,13 +146,19 @@ class _NavItem extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          color: selected ? accent.withAlpha(32) : Colors.transparent,
-          border: Border.all(color: selected ? accent.withAlpha(80) : Colors.transparent),
+          gradient: selected
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[accent.withAlpha(46), accent.withAlpha(14)],
+                )
+              : null,
+          border: Border.all(color: selected ? accent.withAlpha(100) : Colors.transparent),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

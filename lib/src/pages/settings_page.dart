@@ -8,10 +8,13 @@ import '../platform/native_bridge.dart';
 import '../theme/theme.dart';
 import '../util/format.dart';
 import '../util/l10n_ext.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/choice_pill.dart';
 import '../widgets/common.dart';
 import '../widgets/glass.dart';
+import '../widgets/lobby_mark.dart';
 import '../widgets/page_frame.dart';
+import 'rates_page.dart';
 
 Future<bool?> showPinSetup(BuildContext context, {required bool requireCurrent}) {
   return showGlassSheet<bool>(
@@ -337,6 +340,39 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 8),
                   Text(l10n.ratesHint, style: const TextStyle(fontSize: 11, height: 1.7, color: AppColors.textMuted)),
                 ],
+                const SizedBox(height: 14),
+                Divider(height: 1, color: Colors.white.withAlpha(16)),
+                const SizedBox(height: 12),
+                InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (BuildContext ctx) => const RatesPage()),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      const IconBadge(icon: Icons.currency_exchange_rounded, color: AppColors.gold, size: 40, radius: 13),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(l10n.ratesTitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 2),
+                            Text(
+                              ledger.autoRates ? l10n.ratesAuto : l10n.ratesManual,
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        value: ledger.autoRates,
+                        onChanged: (bool v) => ledger.setAutoRates(v),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textMuted),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -360,7 +396,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           Text(l10n.appName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                           const SizedBox(height: 2),
                           Text(
-                            '${l10n.version} 0.2.0',
+                            '${l10n.version} 0.3.0',
                             style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                           ),
                         ],
