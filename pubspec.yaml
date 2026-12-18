@@ -1,0 +1,37 @@
+name: lobby_ledger
+description: "Lobby Ledger (لابی حساب): an offline personal and family bookkeeping app from The Lobby."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+
+  # Local SQLite database. Nothing in this app talks to the network.
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  path_provider: ^2.1.4
+
+  # SHA-256 for the PIN hash, backup MAC and key derivation.
+  crypto: ^3.0.5
+  # AES-256-CBC for the password-locked backup file.
+  encrypt: ^5.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/app_icon.png
+    - assets/splash_logo.png

@@ -1,0 +1,17 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+.idea/
+.vscode/
+
+# Generated localizations (flutter gen-l10n)
+lib/l10n/gen/
+
+# Build output
+dist/
+__pycache__/
+*.pyc
