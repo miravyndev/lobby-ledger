@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/money.dart';
 import '../domain/rates.dart';
-import '../l10n/gen/app_localizations.dart';
+import '../../l10n/gen/app_localizations.dart';
 import '../theme/theme.dart';
 import '../util/format.dart';
 import '../util/l10n_ext.dart';
