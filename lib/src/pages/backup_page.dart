@@ -76,7 +76,7 @@ class _BackupPageState extends State<BackupPage> {
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop('replace'),
-              child: const Text(l10n.importReplace, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.negative)),
+              child: Text(l10n.importReplace, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.negative)),
             ),
           ],
         );
