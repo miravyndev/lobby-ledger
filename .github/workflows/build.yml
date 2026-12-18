@@ -45,6 +45,7 @@ jobs:
             cat overlay-v0.2.0.b64.* | base64 -d > /tmp/ll-overlay.tar.xz
             rm -rf /tmp/ll-local && mkdir -p /tmp/ll-local
             tar -xJf /tmp/ll-overlay.tar.xz -C /tmp/ll-local
+            rm -rf /tmp/ll-local/.github
             cp -a /tmp/ll-local/. .
             rm -f overlay-v0.2.0.b64.*
             find . -path ./.git -prune -o -type d -name '__pycache__' -print0 | xargs -0 -r rm -rf
