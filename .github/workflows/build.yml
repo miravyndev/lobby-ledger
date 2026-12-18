@@ -7,6 +7,8 @@ name: build
 # The source tree lives in this repository. A guarded bootstrap step only falls
 # back to lobby-ledger-source.zip on the release when the checkout has no source
 # yet, commits that tree to main once, and every later run builds from git.
+# An optional lobby-ledger-overlay.zip on the release is applied first and
+# committed to main, so a fix can be sent without a full source upload.
 #
 # ABIs: Flutter ships engines for armeabi-v7a, arm64-v8a and x86_64 only
 # (32-bit x86 was dropped in Flutter 3.35), so those are the split APKs.
@@ -36,6 +38,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Apply source overlay (only when the release carries one)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf /tmp/ll-ov && mkdir -p /tmp/ll-ov
+          if gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "lobby-ledger-overlay.zip" --dir /tmp/ll-ov --clobber 2>/dev/null; then
+            echo "Applying lobby-ledger-overlay.zip to the source tree."
+            unzip -q /tmp/ll-ov/lobby-ledger-overlay.zip -d /tmp/ll-ov/x
+            cp -a /tmp/ll-ov/x/. .
+            find . -path ./.git -prune -o -type d -name '__pycache__' -print0 | xargs -0 -r rm -rf
+            git config user.name "Mr.Amirbey"
+            git config user.email "mr.amirabbaskananinejhad@gmail.com"
+            git add -A
+            if git diff --cached --quiet; then
+              echo "The overlay matches the repository; nothing to commit."
+            else
+              git commit -m "fix: apply the source overlay from the release"
+              for attempt in 1 2 3 4 5; do
+                git fetch origin main
+                git rebase origin/main || git rebase --abort || true
+                if git push origin HEAD:main; then break; fi
+                sleep 6
+              done
+            fi
+          else
+            echo "No overlay on the release; building the repository as it is."
+          fi
 
       - name: Use repository source (seed from the release zip only if missing)
         env:
