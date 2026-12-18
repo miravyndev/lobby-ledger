@@ -41,3 +41,7 @@ DateTime addMonths(DateTime date, int months) {
   final int day = date.day > lastDay.day ? lastDay.day : date.day;
   return DateTime(first.year, first.month, day);
 }
+
+/// The Persian calendar is the default for Persian; every other language
+/// (English, Turkish) starts on the Gregorian one.
+bool defaultCalendarUsesJalali(String languageCode) => languageCode == 'fa';

@@ -102,7 +102,7 @@ class _RecurringCard extends StatelessWidget {
     final Color tint = isTransfer
         ? accent
         : (cat != null ? Color(cat.color) : (isIncome ? AppColors.positive : AppColors.negative));
-    final String title = isTransfer ? l10n.transfer : (cat?.name ?? l10n.noCategory);
+    final String title = isTransfer ? l10n.transfer : (cat == null ? l10n.noCategory : localizedCategoryName(l10n, cat));
     final String freq = '${l10n.every} ${rule.interval > 1 ? '${fa ? toPersianDigits('${rule.interval}') : rule.interval} ' : ''}${frequencyLabel(l10n, rule.frequency)}';
     final LedgerCurrency cur = currencyByCode(rule.currency);
     final int rial = rialFromMinor(rule.amount, cur, rule.fxRate);
@@ -424,7 +424,7 @@ class _RecurringEditorSheetState extends State<RecurringEditorSheet> {
               children: <Widget>[
                 for (final Account a in accounts)
                   ChoicePill(
-                    label: a.name,
+                    label: localizedAccountName(l10n, a),
                     icon: accountIcon(a.iconKey),
                     color: Color(a.color),
                     selected: _accountId == a.id,
@@ -443,7 +443,7 @@ class _RecurringEditorSheetState extends State<RecurringEditorSheet> {
                   for (final Account a in accounts)
                     if (a.id != _accountId)
                       ChoicePill(
-                        label: a.name,
+                        label: localizedAccountName(l10n, a),
                         icon: accountIcon(a.iconKey),
                         color: Color(a.color),
                         selected: _toAccountId == a.id,
@@ -460,7 +460,7 @@ class _RecurringEditorSheetState extends State<RecurringEditorSheet> {
                 children: <Widget>[
                   for (final Category c in cats)
                     ChoicePill(
-                      label: c.name,
+                      label: localizedCategoryName(l10n, c),
                       icon: categoryIcon(c.iconKey),
                       color: Color(c.color),
                       selected: _categoryId == c.id,

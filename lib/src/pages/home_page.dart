@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../domain/date_utils.dart';
-import '../domain/jalali.dart';
 import '../domain/ledger_math.dart';
 import '../theme/theme.dart';
 import '../util/format.dart';
@@ -37,7 +36,6 @@ class HomePage extends StatelessWidget {
         .map((Budget b) => budgetProgress(b, ledger.transactions, now))
         .toList()
       ..sort((BudgetProgress a, BudgetProgress b) => b.ratio.compareTo(a.ratio));
-    final JalaliDate jNow = gregorianToJalali(now);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 140),
@@ -104,7 +102,7 @@ class HomePage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      jalaliMonthYear(jNow, l10n: l10n, fa: fa),
+                      monthYearLabel(now, l10n: l10n, fa: fa, dateStyle: ledger.dateStyle),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                     ),
                   ],
@@ -354,7 +352,7 @@ class _BudgetLine extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: Text(
-                cat?.name ?? l10n.noCategory,
+                cat == null ? l10n.noCategory : localizedCategoryName(l10n, cat),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),

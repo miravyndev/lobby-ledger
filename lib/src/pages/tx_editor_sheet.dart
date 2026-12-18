@@ -413,7 +413,7 @@ class _TxEditorSheetState extends State<TxEditorSheet> {
                 children: <Widget>[
                   for (final Account a in accounts)
                     ChoicePill(
-                      label: a.name,
+                      label: localizedAccountName(l10n, a),
                       icon: accountIcon(a.iconKey),
                       color: Color(a.color),
                       selected: _accountId == a.id,
@@ -431,7 +431,7 @@ class _TxEditorSheetState extends State<TxEditorSheet> {
                   for (final Account a in accounts)
                     if (a.id != _accountId)
                       ChoicePill(
-                        label: a.name,
+                        label: localizedAccountName(l10n, a),
                         icon: accountIcon(a.iconKey),
                         color: Color(a.color),
                         selected: _toAccountId == a.id,
@@ -448,7 +448,7 @@ class _TxEditorSheetState extends State<TxEditorSheet> {
                 children: <Widget>[
                   for (final Category c in catList)
                     ChoicePill(
-                      label: c.name,
+                      label: localizedCategoryName(l10n, c),
                       icon: categoryIcon(c.iconKey),
                       color: Color(c.color),
                       selected: _categoryId == c.id,

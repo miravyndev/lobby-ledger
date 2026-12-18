@@ -7,15 +7,6 @@ import '../domain/jalali.dart';
 import '../domain/money.dart';
 import 'l10n_ext.dart';
 
-const List<String> _gMonthEn = <String>[
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-const List<String> _gMonthFa = <String>[
-  'ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن',
-  'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر',
-];
-
 String jalaliMonthName(AppLocalizations l10n, int month) {
   switch (month) {
     case 1:
@@ -45,12 +36,35 @@ String jalaliMonthName(AppLocalizations l10n, int month) {
   }
 }
 
-String gregorianMonthName(AppLocalizations l10n, int month, {required bool fa}) {
-  final int i = month - 1;
-  if (i < 0 || i > 11) {
-    return '';
+/// Short Gregorian month name in the current language ("Dec", "دسامبر",
+/// "Ara").
+String gregorianMonthName(AppLocalizations l10n, int month) {
+  switch (month) {
+    case 1:
+      return l10n.gm1;
+    case 2:
+      return l10n.gm2;
+    case 3:
+      return l10n.gm3;
+    case 4:
+      return l10n.gm4;
+    case 5:
+      return l10n.gm5;
+    case 6:
+      return l10n.gm6;
+    case 7:
+      return l10n.gm7;
+    case 8:
+      return l10n.gm8;
+    case 9:
+      return l10n.gm9;
+    case 10:
+      return l10n.gm10;
+    case 11:
+      return l10n.gm11;
+    default:
+      return l10n.gm12;
   }
-  return fa ? _gMonthFa[i] : _gMonthEn[i];
 }
 
 /// Short weekday name for a Saturday-first column (0 = Saturday, 6 = Friday).
@@ -73,7 +87,8 @@ String weekdayShort(AppLocalizations l10n, int column) {
   }
 }
 
-/// Whether dates are shown in the Jalali calendar right now.
+/// Whether dates are shown in the Jalali calendar right now. 'auto' follows
+/// the language: Persian gets Jalali, English and Turkish get Gregorian.
 bool usesJalali(String dateStyle, bool isFa) {
   if (dateStyle == 'jalali') {
     return true;
@@ -82,6 +97,11 @@ bool usesJalali(String dateStyle, bool isFa) {
     return false;
   }
   return isFa;
+}
+
+/// The calendar actually in use right now: 'jalali' or 'gregorian'.
+String effectiveDateStyle(String dateStyle, bool isFa) {
+  return usesJalali(dateStyle, isFa) ? 'jalali' : 'gregorian';
 }
 
 /// "۲۷ آذر ۱۴۰۵" in Jalali or "18 Dec 2026" in Gregorian.
@@ -98,7 +118,7 @@ String formatDateLabel(
     final String year = fa ? toPersianDigits('${j.year}') : '${j.year}';
     return '$day $month $year';
   }
-  final String month = gregorianMonthName(l10n, date.month, fa: fa);
+  final String month = gregorianMonthName(l10n, date.month);
   final String day = fa ? toPersianDigits('${date.day}') : '${date.day}';
   final String year = fa ? toPersianDigits('${date.year}') : '${date.year}';
   return '$day $month $year';
@@ -116,13 +136,28 @@ String formatMonthLabel(
     final JalaliDate j = gregorianToJalali(DateTime(year, month, 15));
     return jalaliMonthName(l10n, j.month);
   }
-  return gregorianMonthName(l10n, month, fa: fa);
+  return gregorianMonthName(l10n, month);
 }
 
 /// Month name of a Jalali (year, month) pair; used by the reports header.
 String jalaliMonthYear(JalaliDate d, {required AppLocalizations l10n, required bool fa}) {
   final String year = fa ? toPersianDigits('${d.year}') : '${d.year}';
   return '${jalaliMonthName(l10n, d.month)} $year';
+}
+
+/// The month-and-year label for headers, in whichever calendar is shown:
+/// "آذر ۱۴۰۵" or "Dec 2026".
+String monthYearLabel(
+  DateTime date, {
+  required AppLocalizations l10n,
+  required bool fa,
+  required String dateStyle,
+}) {
+  if (usesJalali(dateStyle, fa)) {
+    return jalaliMonthYear(gregorianToJalali(date), l10n: l10n, fa: fa);
+  }
+  final String year = fa ? toPersianDigits('${date.year}') : '${date.year}';
+  return '${gregorianMonthName(l10n, date.month)} $year';
 }
 
 /// "1405/09/27" style numeric date for dense lists.

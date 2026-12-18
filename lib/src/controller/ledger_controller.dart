@@ -5,6 +5,7 @@
 
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' hide Category;
@@ -33,11 +34,13 @@ class LedgerController extends ChangeNotifier {
   bool locked = false;
 
   // Settings, mirrored from the settings table.
-  String languageCode = 'fa';
+  /// fa, en, tr or system.
+  String languageSetting = 'fa';
   String unit = 'toman';
   int accentIndex = 0;
 
-  /// auto, jalali or gregorian.
+  /// auto, jalali or gregorian. auto follows the language: Persian gets the
+  /// Persian calendar, English and Turkish get the Gregorian one.
   String dateStyle = 'auto';
   bool multiCurrency = false;
   bool lockEnabled = false;
@@ -47,6 +50,22 @@ class LedgerController extends ChangeNotifier {
   double rateUsd = 0;
   double rateEur = 0;
   double rateAed = 0;
+  double rateTry = 0;
+
+  /// The language the interface actually runs in right now.
+  String get languageCode {
+    final String setting = languageSetting;
+    if (setting == 'fa' || setting == 'en' || setting == 'tr') {
+      return setting;
+    }
+    if (setting == 'system') {
+      final String device = PlatformDispatcher.instance.locale.languageCode;
+      if (device == 'fa' || device == 'en' || device == 'tr') {
+        return device;
+      }
+    }
+    return 'fa';
+  }
 
   List<Account> accounts = <Account>[];
   List<Category> categories = <Category>[];
@@ -86,17 +105,19 @@ class LedgerController extends ChangeNotifier {
       await _repo.insertCategory(c);
     }
     await _repo.setSetting('seeded', '1');
-    await _repo.setSetting('language', lang);
+    await _repo.setSetting('language', languageSetting);
     await _repo.setSetting('unit', 'toman');
     await _repo.setSetting('accent', '0');
     await _repo.setSetting('date_style', 'auto');
   }
 
   void _applySettings(Map<String, String> s) {
-    languageCode = s['language'] == 'en' ? 'en' : 'fa';
+    final String lang = s['language'] ?? 'fa';
+    languageSetting = (lang == 'en' || lang == 'tr' || lang == 'system') ? lang : 'fa';
     unit = s['unit'] == 'rial' ? 'rial' : 'toman';
     accentIndex = int.tryParse(s['accent'] ?? '0') ?? 0;
-    dateStyle = s['date_style'] ?? 'auto';
+    final String style = s['date_style'] ?? 'auto';
+    dateStyle = (style == 'jalali' || style == 'gregorian') ? style : 'auto';
     multiCurrency = s['multi_currency'] == '1';
     lockEnabled = s['lock_enabled'] == '1';
     pinSalt = s['pin_salt'] ?? '';
@@ -105,6 +126,7 @@ class LedgerController extends ChangeNotifier {
     rateUsd = double.tryParse(s['rate_usd'] ?? '') ?? 0;
     rateEur = double.tryParse(s['rate_eur'] ?? '') ?? 0;
     rateAed = double.tryParse(s['rate_aed'] ?? '') ?? 0;
+    rateTry = double.tryParse(s['rate_try'] ?? '') ?? 0;
   }
 
   Future<void> _loadAll() async {
@@ -295,7 +317,7 @@ class LedgerController extends ChangeNotifier {
     await _repo.setSetting(key, value);
     switch (key) {
       case 'language':
-        languageCode = value == 'en' ? 'en' : 'fa';
+        languageSetting = (value == 'en' || value == 'tr' || value == 'system') ? value : 'fa';
         break;
       case 'unit':
         unit = value == 'rial' ? 'rial' : 'toman';
@@ -304,7 +326,7 @@ class LedgerController extends ChangeNotifier {
         accentIndex = int.tryParse(value) ?? 0;
         break;
       case 'date_style':
-        dateStyle = value;
+        dateStyle = (value == 'jalali' || value == 'gregorian') ? value : 'auto';
         break;
       case 'multi_currency':
         multiCurrency = value == '1';
@@ -330,13 +352,19 @@ class LedgerController extends ChangeNotifier {
       case 'rate_aed':
         rateAed = double.tryParse(value) ?? 0;
         break;
+      case 'rate_try':
+        rateTry = double.tryParse(value) ?? 0;
+        break;
       default:
         break;
     }
     notifyListeners();
   }
 
-  Future<void> setLanguage(String code) => updateSetting('language', code == 'en' ? 'en' : 'fa');
+  Future<void> setLanguage(String code) => updateSetting(
+        'language',
+        (code == 'en' || code == 'tr' || code == 'system') ? code : 'fa',
+      );
   Future<void> setUnit(String value) => updateSetting('unit', value == 'rial' ? 'rial' : 'toman');
   Future<void> setAccent(int index) => updateSetting('accent', '$index');
   Future<void> setDateStyle(String style) => updateSetting('date_style', style);
@@ -344,24 +372,38 @@ class LedgerController extends ChangeNotifier {
   Future<void> setBiometric(bool value) => updateSetting('biometric', value ? '1' : '0');
 
   double rateFor(String currencyCode) {
-    if (currencyCode == 'USD') {
-      return rateUsd;
+    switch (currencyCode) {
+      case 'USD':
+        return rateUsd;
+      case 'EUR':
+        return rateEur;
+      case 'AED':
+        return rateAed;
+      case 'TRY':
+        return rateTry;
+      default:
+        return 0;
     }
-    if (currencyCode == 'EUR') {
-      return rateEur;
-    }
-    if (currencyCode == 'AED') {
-      return rateAed;
-    }
-    return 0;
   }
 
   Future<void> setRateFor(String currencyCode, double value) {
-    final String key = currencyCode == 'USD'
-        ? 'rate_usd'
-        : currencyCode == 'EUR'
-            ? 'rate_eur'
-            : 'rate_aed';
+    String key;
+    switch (currencyCode) {
+      case 'USD':
+        key = 'rate_usd';
+        break;
+      case 'EUR':
+        key = 'rate_eur';
+        break;
+      case 'AED':
+        key = 'rate_aed';
+        break;
+      case 'TRY':
+        key = 'rate_try';
+        break;
+      default:
+        return Future<void>.value();
+    }
     return updateSetting(key, value.toString());
   }
 
@@ -427,7 +469,10 @@ class LedgerController extends ChangeNotifier {
 
   // ------------------------------------------------------- export and import
 
-  String buildTransactionsCsv() {
+  String buildTransactionsCsv({
+    String Function(Account)? accountName,
+    String Function(Category)? categoryName,
+  }) {
     final Map<int, Account> acc = <int, Account>{};
     for (final Account a in accounts) {
       if (a.id != null) {
@@ -440,7 +485,7 @@ class LedgerController extends ChangeNotifier {
         cat[c.id!] = c;
       }
     }
-    return exportTransactionsCsv(transactions, acc, cat);
+    return exportTransactionsCsv(transactions, acc, cat, accountName: accountName, categoryName: categoryName);
   }
 
   String buildBackupJson() {
@@ -479,12 +524,24 @@ class LedgerController extends ChangeNotifier {
     for (final Account a in accounts) {
       if (a.id != null) {
         accountIds[a.name.trim().toLowerCase()] = a.id!;
+        final String? key = a.builtinKey;
+        if (key != null) {
+          for (final String name in seedAccountNamesForKey(key)) {
+            accountIds.putIfAbsent(name.trim().toLowerCase(), () => a.id!);
+          }
+        }
       }
     }
     final Map<String, int> categoryIds = <String, int>{};
     for (final Category c in categories) {
       if (c.id != null) {
         categoryIds['${c.kind}:${c.name.trim().toLowerCase()}'] = c.id!;
+        final String? key = c.builtinKey;
+        if (key != null) {
+          for (final String name in seedCategoryNamesForKey(key)) {
+            categoryIds.putIfAbsent('${c.kind}:${name.trim().toLowerCase()}', () => c.id!);
+          }
+        }
       }
     }
     final int now = DateTime.now().millisecondsSinceEpoch;
@@ -500,6 +557,7 @@ class LedgerController extends ChangeNotifier {
       }
       final int id = await _repo.insertAccount(Account(
         name: name,
+        builtinKey: builtinAccountKeyForName(name),
         type: 'cash',
         iconKey: 'cash',
         color: 0xFF94A3B8,
@@ -519,6 +577,7 @@ class LedgerController extends ChangeNotifier {
       }
       final int id = await _repo.insertCategory(Category(
         name: name,
+        builtinKey: builtinCategoryKeyForName(kind, name),
         kind: kind,
         iconKey: 'other',
         color: 0xFF94A3B8,

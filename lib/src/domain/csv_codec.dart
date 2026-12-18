@@ -170,8 +170,29 @@ String amountForCsv(int minor, LedgerCurrency currency) {
 String exportTransactionsCsv(
   List<LedgerTx> transactions,
   Map<int, Account> accounts,
-  Map<int, Category> categories,
-) {
+  Map<int, Category> categories, {
+  String Function(Account)? accountName,
+  String Function(Category)? categoryName,
+}) {
+  String accountLabel(int id) {
+    final Account? account = accounts[id];
+    if (account == null) {
+      return '';
+    }
+    return accountName?.call(account) ?? account.name;
+  }
+
+  String categoryLabel(int? id) {
+    if (id == null) {
+      return '';
+    }
+    final Category? category = categories[id];
+    if (category == null) {
+      return '';
+    }
+    return categoryName?.call(category) ?? category.name;
+  }
+
   final List<List<String>> rows = <List<String>>[];
   rows.add(kCsvHeader);
   final List<LedgerTx> sorted = List<LedgerTx>.from(transactions)
@@ -185,9 +206,9 @@ String exportTransactionsCsv(
       tx.currency,
       _trimNumber(tx.fxRate),
       tx.amountRial.toString(),
-      accounts[tx.accountId]?.name ?? '',
-      tx.categoryId == null ? '' : (categories[tx.categoryId]?.name ?? ''),
-      tx.transferAccountId == null ? '' : (accounts[tx.transferAccountId]?.name ?? ''),
+      accountLabel(tx.accountId),
+      categoryLabel(tx.categoryId),
+      tx.transferAccountId == null ? '' : accountLabel(tx.transferAccountId!),
       tx.note,
       tx.payee,
       tx.tags,

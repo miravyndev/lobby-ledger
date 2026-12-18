@@ -93,8 +93,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
       return matchesQuery(
         t,
         _search,
-        categoryName: (int? id) => ledger.categoryById(id)?.name ?? '',
-        accountName: (int id) => ledger.accountById(id)?.name ?? '',
+        categoryName: (int? id) {
+          final Category? c = ledger.categoryById(id);
+          return c == null ? '' : localizedCategoryName(l10n, c);
+        },
+        accountName: (int id) {
+          final Account? a = ledger.accountById(id);
+          return a == null ? '' : localizedAccountName(l10n, a);
+        },
       );
     }).toList();
 
@@ -223,7 +229,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                     for (final Account a in ledger.accounts)
                       ChoicePill(
-                        label: a.name,
+                        label: localizedAccountName(l10n, a),
                         selected: _accountId == a.id,
                         dense: true,
                         color: Color(a.color),
@@ -248,7 +254,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ),
                       for (final Category c in catList)
                         ChoicePill(
-                          label: c.name,
+                          label: localizedCategoryName(l10n, c),
                           selected: _categoryId == c.id,
                           dense: true,
                           color: Color(c.color),

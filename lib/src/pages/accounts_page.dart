@@ -60,7 +60,7 @@ class AccountsPage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Text(
-                                  a.name,
+                                  localizedAccountName(l10n, a),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -138,7 +138,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
     _initialized = true;
     final Account? a = widget.existing;
     if (a != null) {
-      _nameCtrl.text = a.name;
+      _nameCtrl.text = localizedAccountName(context.l10n, a);
       _type = a.type;
       _iconKey = a.iconKey;
       _color = a.color;
@@ -175,11 +175,15 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
       }
       opening = ledger.unit == 'rial' ? typed : typed * 10;
     }
+    final Account? existing = widget.existing;
+    final String? oldKey = existing?.builtinKey;
+    final bool keepBuiltin = oldKey != null && existing != null && name == localizedAccountName(l10n, existing);
     setState(() => _saving = true);
     try {
       await ledger.saveAccount(Account(
-        id: widget.existing?.id,
+        id: existing?.id,
         name: name,
+        builtinKey: keepBuiltin ? oldKey : null,
         type: _type,
         iconKey: _iconKey,
         color: _color,

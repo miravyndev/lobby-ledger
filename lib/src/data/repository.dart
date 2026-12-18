@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../domain/csv_codec.dart';
 import '../domain/date_utils.dart';
 import '../domain/ledger_math.dart';
+import '../domain/seed.dart';
 import 'database.dart';
 import 'models.dart';
 
@@ -18,8 +19,33 @@ class LedgerRepository {
       return existing;
     }
     final Database opened = await LedgerDatabase.open();
+    await _backfillBuiltinKeys(opened);
     _db = opened;
     return opened;
+  }
+
+  /// Fills `builtin_key` for rows that predate it (a v0.1.0 database or an
+  /// older backup) by matching the stored name against the seed names.
+  Future<void> _backfillBuiltinKeys(Database db) async {
+    final List<Map<String, Object?>> accounts =
+        await db.query('accounts', columns: <String>['id', 'name'], where: 'builtin_key IS NULL');
+    for (final Map<String, Object?> row in accounts) {
+      final String? key = builtinAccountKeyForName((row['name'] as String?) ?? '');
+      if (key != null) {
+        await db.update('accounts', <String, Object?>{'builtin_key': key},
+            where: 'id = ?', whereArgs: <Object?>[row['id']]);
+      }
+    }
+    final List<Map<String, Object?>> categories = await db.query(
+        'categories', columns: <String>['id', 'name', 'kind'], where: 'builtin_key IS NULL');
+    for (final Map<String, Object?> row in categories) {
+      final String kind = (row['kind'] as String?) ?? 'expense';
+      final String? key = builtinCategoryKeyForName(kind, (row['name'] as String?) ?? '');
+      if (key != null) {
+        await db.update('categories', <String, Object?>{'builtin_key': key},
+            where: 'id = ?', whereArgs: <Object?>[row['id']]);
+      }
+    }
   }
 
   Future<void> close() async {
@@ -244,5 +270,6 @@ class LedgerRepository {
         await txn.insert('recurring', r.toMap());
       }
     });
+    await _backfillBuiltinKeys(db);
   }
 }

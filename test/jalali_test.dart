@@ -95,6 +95,14 @@ void main() {
     });
   });
 
+  group('default calendar', () {
+    test('Persian starts on Jalali, English and Turkish on Gregorian', () {
+      expect(defaultCalendarUsesJalali('fa'), isTrue);
+      expect(defaultCalendarUsesJalali('en'), isFalse);
+      expect(defaultCalendarUsesJalali('tr'), isFalse);
+    });
+  });
+
   group('date keys', () {
     test('dateKey pads to yyyy-MM-dd', () {
       expect(dateKey(DateTime(2026, 1, 5)), '2026-01-05');

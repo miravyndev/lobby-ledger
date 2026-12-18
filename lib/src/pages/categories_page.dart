@@ -76,7 +76,7 @@ class CategoriesPage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        c.name,
+                        localizedCategoryName(context.l10n, c),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
@@ -120,7 +120,7 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
     _initialized = true;
     final Category? c = widget.existing;
     if (c != null) {
-      _nameCtrl.text = c.name;
+      _nameCtrl.text = localizedCategoryName(context.l10n, c);
       _kind = c.kind;
       _iconKey = c.iconKey;
       _color = c.color;
@@ -145,11 +145,18 @@ class _CategoryEditorSheetState extends State<CategoryEditorSheet> {
       AppSnack.show(context, l10n.nameRequired, error: true);
       return;
     }
+    final Category? existing = widget.existing;
+    final String? oldKey = existing?.builtinKey;
+    final bool keepBuiltin = oldKey != null &&
+        existing != null &&
+        _kind == existing.kind &&
+        name == localizedCategoryName(l10n, existing);
     setState(() => _saving = true);
     try {
       await context.ledger.saveCategory(Category(
-        id: widget.existing?.id,
+        id: existing?.id,
         name: name,
+        builtinKey: keepBuiltin ? oldKey : null,
         kind: _kind,
         iconKey: _iconKey,
         color: _color,

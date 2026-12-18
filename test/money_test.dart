@@ -20,6 +20,17 @@ void main() {
       expect(rialFromMinor(100, kAed, 16300), 16300);
     });
 
+    test('Turkish lira keeps two decimals and uses the typed rate', () {
+      expect(kTry.code, 'TRY');
+      expect(kTry.decimals, 2);
+      expect(currencyByCode('TRY').code, 'TRY');
+      expect(kForeignCurrencies.any((LedgerCurrency c) => c.code == 'TRY'), isTrue);
+      expect(effectiveRate(kTry, 2000), 2000);
+      expect(rialFromMinor(1050, kTry, 2000), 21000);
+      expect(minorFromRial(21000, kTry, 2000), 1050);
+      expect(rialFromMinor(1, kTry, 2000), 20);
+    });
+
     test('currencyByCode falls back to Rial', () {
       expect(currencyByCode('IRT').code, 'IRT');
       expect(currencyByCode('USD').code, 'USD');
@@ -72,6 +83,8 @@ void main() {
       expect(formatNumber(1250000), '1,250,000');
       expect(formatNumber(1250000, persian: true), '۱٬۲۵۰٬۰۰۰');
       expect(formatNumber(12.50, maxDecimals: 2), '12.5');
+      expect(formatNumber(10.05, maxDecimals: 2), '10.05');
+      expect(formatNumber(1234.56, maxDecimals: 2), '1,234.56');
       expect(formatNumber(12.567, maxDecimals: 2), '12.57');
       expect(formatNumber(-1500), '-1,500');
     });

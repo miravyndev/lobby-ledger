@@ -13,17 +13,19 @@ import '../util/l10n_ext.dart';
 import 'common.dart';
 
 Future<DateTime?> showJalaliDatePicker(BuildContext context, {required DateTime initial}) {
+  final bool startJalali = usesJalali(context.ledger.dateStyle, context.isFa);
   return showDialog<DateTime>(
     context: context,
     barrierColor: Colors.black.withAlpha(140),
-    builder: (BuildContext ctx) => _JalaliPickerDialog(initial: initial),
+    builder: (BuildContext ctx) => _JalaliPickerDialog(initial: initial, startJalali: startJalali),
   );
 }
 
 class _JalaliPickerDialog extends StatefulWidget {
-  const _JalaliPickerDialog({required this.initial});
+  const _JalaliPickerDialog({required this.initial, required this.startJalali});
 
   final DateTime initial;
+  final bool startJalali;
 
   @override
   State<_JalaliPickerDialog> createState() => _JalaliPickerDialogState();
@@ -35,12 +37,13 @@ class _JalaliPickerDialogState extends State<_JalaliPickerDialog> {
   late int _jm;
   late int _gy;
   late int _gm;
-  bool _jalali = true;
+  late bool _jalali;
 
   @override
   void initState() {
     super.initState();
     _selected = DateTime(widget.initial.year, widget.initial.month, widget.initial.day);
+    _jalali = widget.startJalali;
     _syncView();
   }
 
@@ -98,7 +101,7 @@ class _JalaliPickerDialogState extends State<_JalaliPickerDialog> {
 
     final String title = _jalali
         ? '${jalaliMonthName(l10n, _jm)} ${_num(_jy)}'
-        : '${gregorianMonthName(l10n, _gm, fa: fa)} ${_num(_gy)}';
+        : '${gregorianMonthName(l10n, _gm)} ${_num(_gy)}';
 
     final List<Widget> cells = <Widget>[];
     if (_jalali) {
@@ -151,33 +154,33 @@ class _JalaliPickerDialogState extends State<_JalaliPickerDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          selectedLabel,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          otherLabel,
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
+                  Text(
+                    selectedLabel,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                   ),
-                  _modeChip(l10n.dateJalali, _jalali, accent, () => setState(() {
-                        _jalali = true;
-                        _syncView();
-                      })),
-                  const SizedBox(width: 6),
-                  _modeChip(l10n.dateGregorian, !_jalali, accent, () => setState(() {
-                        _jalali = false;
-                        _syncView();
-                      })),
+                  const SizedBox(height: 2),
+                  Text(
+                    otherLabel,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      _modeChip(l10n.dateJalali, _jalali, accent, () => setState(() {
+                            _jalali = true;
+                            _syncView();
+                          })),
+                      const SizedBox(width: 6),
+                      _modeChip(l10n.dateGregorian, !_jalali, accent, () => setState(() {
+                            _jalali = false;
+                            _syncView();
+                          })),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 14),

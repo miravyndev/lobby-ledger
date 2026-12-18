@@ -15,30 +15,30 @@ export them yourself.
 
 ## Download
 
-Every build of **v0.1.0** is attached to the
-[release page](https://github.com/miravyndev/lobby-ledger/releases/tag/v0.1.0):
+Every build of **v0.2.0** is attached to the
+[release page](https://github.com/miravyndev/lobby-ledger/releases/tag/v0.2.0):
 
 | File | Use it when |
 | --- | --- |
-| `lobby-ledger-0.1.0-universal.apk` | you just want it to install on any phone |
-| `lobby-ledger-0.1.0-arm64-v8a.apk` | most phones from the last several years (smaller download) |
-| `lobby-ledger-0.1.0-armeabi-v7a.apk` | older 32-bit phones |
-| `lobby-ledger-0.1.0-x86_64.apk` | Android emulators and x86 tablets |
+| `lobby-ledger-0.2.0-universal.apk` | you just want it to install on any phone |
+| `lobby-ledger-0.2.0-arm64-v8a.apk` | most phones from the last several years (smaller download) |
+| `lobby-ledger-0.2.0-armeabi-v7a.apk` | older 32-bit phones |
+| `lobby-ledger-0.2.0-x86_64.apk` | Android emulators and x86 tablets |
 
 Android 7.0 (API 24) or newer. To install, open the APK on the phone and allow
 "install unknown apps" for your file manager or browser when Android asks.
 
-## What is in v0.1.0
+## What is in v0.2.0
 
 - **Accounts** — cash, bank, wallet and card accounts with an opening balance;
   every transfer moves money between two of them and never counts as income or
   expense.
 - **Income and expense** — categories with their own icon and colour, notes,
-  payee and comma-separated tags, a Jalali or Gregorian date picker that
+  payee and comma-separated tags, a Persian or Gregorian date picker that
   switches between the two, and a quick unit toggle (Toman / Rial).
-- **Foreign currencies** — optional USD, EUR and AED amounts with a rate you
-  type in yourself; the entered amount and its Rial value are both kept, and
-  every total is summed in Rial so nothing drifts.
+- **Foreign currencies** — optional USD, EUR, AED and TRY amounts with a rate
+  you type in yourself; the entered amount and its Rial value are both kept,
+  and every total is summed in Rial so nothing drifts.
 - **Budgets** — a monthly limit per expense category with a progress bar that
   turns warning-coloured as it fills and tells you how far over you are.
 - **Debts** — who owes you and who you owe, partial payments, a due date, and
@@ -58,10 +58,13 @@ Android 7.0 (API 24) or newer. To install, open the APK on the phone and allow
 - **App lock** — a 4-digit PIN (stored as a salted SHA-256 hash), optional
   fingerprint/face unlock through Android's biometric prompt, and automatic
   re-lock after the app has been in the background for a minute and a half.
-- **Two languages, right to left** — Persian and English, both complete;
-  Persian gets Persian digits, the Persian thousands separator, Jalali dates and
-  an RTL layout, and the display unit, accent colour and calendar can all be
-  changed in Settings.
+- **Three languages** — Persian (right to left), English and Turkish, all
+  complete; Persian gets Persian digits, the Persian thousands separator,
+  Jalali dates and an RTL layout, while English and Turkish use Latin digits
+  and start on the Gregorian calendar. The built-in accounts and categories
+  follow the chosen language too. The display unit, accent colour and calendar
+  (Persian or Gregorian) can all be changed in Settings, and the language
+  picker also has a System default option.
 
 ## Privacy
 
@@ -106,10 +109,10 @@ flutter build apk --release --no-tree-shake-icons
 The APK lands in `build/app/outputs/flutter-apk/app-release.apk`. Per-ABI
 builds come from `flutter build apk --release --split-per-abi`.
 
-The same steps run in `.github/workflows/build.yml` on every push to `main`, on
-`v*` tags and by hand through *workflow_dispatch*: it runs the analyzer and the
-unit tests, builds the universal APK and the three split APKs, verifies them
-with `scripts/verify_apks.py`, and uploads them to the `v0.1.0` release.
+The same steps run in `.github/workflows/build.yml` on every push to `main` and
+by hand through *workflow_dispatch*: it runs the analyzer and the unit tests,
+builds the universal APK and the three split APKs, verifies them with
+`scripts/verify_apks.py`, and uploads them to the `v0.2.0` release.
 
 To regenerate the brand images (needs Pillow with `libraqm` for the Persian text
 in the mockup):
@@ -123,15 +126,20 @@ python3 scripts/make_icons.py
 `flutter test` runs the pure-Dart core, no emulator needed:
 
 - `test/jalali_test.dart` — Nowruz vectors for 1403/1404/1405, a day-by-day
-  round trip across 1900–2100, leap years, month lengths and the Saturday-first
-  weekday column.
-- `test/money_test.dart` — Toman/Rial conversion, foreign-currency rounding,
-  Persian-digit parsing and formatting, compact chart labels.
+  round trip across 1900–2100, leap years, month lengths, the default calendar
+  per language and the Saturday-first weekday column.
+- `test/money_test.dart` — Toman/Rial conversion, foreign-currency rounding
+  including Turkish lira and its two decimals, Persian-digit parsing and
+  formatting, compact chart labels.
 - `test/ledger_math_test.dart` — account balances, transfers, month and year
   totals, budget progress and overshoot, category totals, month series, debts,
   recurring rules (including catch-up limits) and search.
 - `test/csv_codec_test.dart` — RFC 4180 quoting, BOM handling, the
-  transactions sheet round trip, skipped rows, and JSON snapshot round trips.
+  transactions sheet round trip (including TRY and localized built-in names),
+  skipped rows, and JSON snapshot round trips with builtin keys.
+- `test/arb_parity_test.dart` — every key present and non-empty in en, fa and
+  tr, placeholders matching the English template, and the built-in name,
+  currency, calendar and language keys existing in all three.
 - `test/backup_crypto_test.dart` — PBKDF2-HMAC-SHA256 test vectors, encrypt and
   decrypt round trip, fresh salt/IV per call, wrong password, tampered
   ciphertext and damaged MAC.
@@ -141,16 +149,16 @@ python3 scripts/make_icons.py
 ```
 lib/
   main.dart                     entry point
-  l10n/app_en.arb, app_fa.arb   every string, 266 keys each (generated into lib/l10n/gen)
+  l10n/app_en.arb, app_fa.arb, app_tr.arb   every string, 299 keys each (generated into lib/l10n/gen)
   src/
     domain/                     pure Dart, unit-tested:
       jalali.dart               Jalali <-> Gregorian (port of jalaali-js)
       date_utils.dart           yyyy-MM-dd date keys and month helpers
-      money.dart                IRR/IRT/USD/EUR/AED, parsing and formatting
+      money.dart                IRR/IRT/USD/EUR/AED/TRY, parsing and formatting
       ledger_math.dart          balances, totals, budgets, debts, recurring, search
       csv_codec.dart            transactions CSV + JSON backup snapshot
       backup_crypto.dart        PBKDF2 + AES-256-CBC + HMAC envelope
-      seed.dart                 default accounts and categories (fa / en)
+      seed.dart                 built-in accounts and categories with stable keys (fa / en / tr)
     data/
       models.dart               Account, Category, LedgerTx, Budget, Debt, RecurringRule
       database.dart             SQLite schema (sqflite)

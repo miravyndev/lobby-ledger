@@ -31,6 +31,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final TextEditingController _usdCtrl = TextEditingController();
   final TextEditingController _eurCtrl = TextEditingController();
   final TextEditingController _aedCtrl = TextEditingController();
+  final TextEditingController _tryCtrl = TextEditingController();
   bool _bioAvailable = false;
   bool _initialized = false;
 
@@ -61,6 +62,9 @@ class _SettingsPageState extends State<SettingsPage> {
     if (ledger.rateAed > 0) {
       _aedCtrl.text = trimRateText(ledger.rateAed);
     }
+    if (ledger.rateTry > 0) {
+      _tryCtrl.text = trimRateText(ledger.rateTry);
+    }
   }
 
   @override
@@ -68,6 +72,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _usdCtrl.dispose();
     _eurCtrl.dispose();
     _aedCtrl.dispose();
+    _tryCtrl.dispose();
     super.dispose();
   }
 
@@ -127,14 +132,24 @@ class _SettingsPageState extends State<SettingsPage> {
               runSpacing: 8,
               children: <Widget>[
                 ChoicePill(
+                  label: l10n.languageSystem,
+                  selected: ledger.languageSetting == 'system',
+                  onTap: () => ledger.setLanguage('system'),
+                ),
+                ChoicePill(
                   label: l10n.persian,
-                  selected: ledger.languageCode == 'fa',
+                  selected: ledger.languageSetting == 'fa',
                   onTap: () => ledger.setLanguage('fa'),
                 ),
                 ChoicePill(
                   label: l10n.english,
-                  selected: ledger.languageCode == 'en',
+                  selected: ledger.languageSetting == 'en',
                   onTap: () => ledger.setLanguage('en'),
+                ),
+                ChoicePill(
+                  label: l10n.turkish,
+                  selected: ledger.languageSetting == 'tr',
+                  onTap: () => ledger.setLanguage('tr'),
                 ),
               ],
             ),
@@ -169,20 +184,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   runSpacing: 8,
                   children: <Widget>[
                     ChoicePill(
-                      label: l10n.dateAuto,
-                      selected: ledger.dateStyle == 'auto',
-                      dense: true,
-                      onTap: () => ledger.setDateStyle('auto'),
-                    ),
-                    ChoicePill(
                       label: l10n.dateJalali,
-                      selected: ledger.dateStyle == 'jalali',
+                      selected: usesJalali(ledger.dateStyle, context.isFa),
                       dense: true,
                       onTap: () => ledger.setDateStyle('jalali'),
                     ),
                     ChoicePill(
                       label: l10n.dateGregorian,
-                      selected: ledger.dateStyle == 'gregorian',
+                      selected: !usesJalali(ledger.dateStyle, context.isFa),
                       dense: true,
                       onTap: () => ledger.setDateStyle('gregorian'),
                     ),
@@ -323,6 +332,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   _rateField(context, _eurCtrl, l10n.currencyEur, 'EUR'),
                   const SizedBox(height: 10),
                   _rateField(context, _aedCtrl, l10n.currencyAed, 'AED'),
+                  const SizedBox(height: 10),
+                  _rateField(context, _tryCtrl, l10n.currencyTry, 'TRY'),
                   const SizedBox(height: 8),
                   Text(l10n.ratesHint, style: const TextStyle(fontSize: 11, height: 1.7, color: AppColors.textMuted)),
                 ],
@@ -349,7 +360,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           Text(l10n.appName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                           const SizedBox(height: 2),
                           Text(
-                            '${l10n.version} 0.1.0',
+                            '${l10n.version} 0.2.0',
                             style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                           ),
                         ],
@@ -397,7 +408,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return Row(
       children: <Widget>[
         SizedBox(
-          width: 104,
+          width: 118,
           child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
         ),
         Expanded(

@@ -1,8 +1,10 @@
-// Reports by Jalali month or Jalali year: income vs expense, a donut of
-// spending by category, the biggest categories, and a six-month trend.
+// Reports by month or year in whichever calendar the app is showing: income
+// vs expense, a donut of spending by category, the biggest categories, and a
+// six-month trend.
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/gen/app_localizations.dart';
 import '../data/models.dart';
 import '../domain/date_utils.dart';
 import '../domain/jalali.dart';
@@ -33,25 +35,29 @@ class ReportsPage extends StatefulWidget {
 
 class _ReportsPageState extends State<ReportsPage> {
   String _mode = 'month';
-  late int _jy;
-  late int _jm;
+  DateTime _anchor = DateTime.now();
 
-  @override
-  void initState() {
-    super.initState();
-    final JalaliDate j = gregorianToJalali(DateTime.now());
-    _jy = j.year;
-    _jm = j.month;
+  bool _jalaliNow() {
+    final ledger = context.ledger;
+    return usesJalali(ledger.dateStyle, context.isFa);
   }
 
   void _shift(int delta) {
     setState(() {
-      if (_mode == 'month') {
-        final List<int> next = normalizeJalaliMonth(_jy, _jm + delta);
-        _jy = next[0];
-        _jm = next[1];
+      if (_jalaliNow()) {
+        final JalaliDate j = gregorianToJalali(_anchor);
+        if (_mode == 'month') {
+          final List<int> next = normalizeJalaliMonth(j.year, j.month + delta);
+          _anchor = jalaliToGregorian(next[0], next[1], 1);
+        } else {
+          _anchor = jalaliToGregorian(j.year + delta, j.month, 1);
+        }
       } else {
-        _jy += delta;
+        if (_mode == 'month') {
+          _anchor = DateTime(_anchor.year, _anchor.month + delta, 1);
+        } else {
+          _anchor = DateTime(_anchor.year + delta, _anchor.month, 1);
+        }
       }
     });
   }
@@ -62,13 +68,43 @@ class _ReportsPageState extends State<ReportsPage> {
     final ledger = context.ledger;
     final bool fa = context.isFa;
     final Color accent = Theme.of(context).colorScheme.primary;
+    final bool jalali = usesJalali(ledger.dateStyle, fa);
 
-    final String fromKey = _mode == 'month'
-        ? dateKey(jalaliMonthStart(_jy, _jm))
-        : dateKey(jalaliYearStart(_jy));
-    final String toKey = _mode == 'month'
-        ? dateKey(jalaliNextMonthStart(_jy, _jm))
-        : dateKey(jalaliNextYearStart(_jy));
+    final int year;
+    final int month;
+    if (jalali) {
+      final JalaliDate j = gregorianToJalali(_anchor);
+      year = j.year;
+      month = j.month;
+    } else {
+      year = _anchor.year;
+      month = _anchor.month;
+    }
+
+    final String fromKey;
+    final String toKey;
+    final String title;
+    if (jalali) {
+      if (_mode == 'month') {
+        fromKey = dateKey(jalaliMonthStart(year, month));
+        toKey = dateKey(jalaliNextMonthStart(year, month));
+        title = jalaliMonthYear(JalaliDate(year, month, 1), l10n: l10n, fa: fa);
+      } else {
+        fromKey = dateKey(jalaliYearStart(year));
+        toKey = dateKey(jalaliNextYearStart(year));
+        title = fa ? toPersianDigits('$year') : '$year';
+      }
+    } else {
+      if (_mode == 'month') {
+        fromKey = dateKey(DateTime(year, month, 1));
+        toKey = dateKey(DateTime(year, month + 1, 1));
+        title = '${gregorianMonthName(l10n, month)} ${fa ? toPersianDigits('$year') : '$year'}';
+      } else {
+        fromKey = dateKey(DateTime(year, 1, 1));
+        toKey = dateKey(DateTime(year + 1, 1, 1));
+        title = fa ? toPersianDigits('$year') : '$year';
+      }
+    }
 
     final Totals totals = totalsBetween(ledger.transactions, fromKey, toKey);
     final List<CategoryTotal> expCats =
@@ -76,10 +112,6 @@ class _ReportsPageState extends State<ReportsPage> {
     final List<CategoryTotal> incCats =
         categoryTotals(ledger.transactions, kind: 'income', fromKey: fromKey, toKey: toKey);
     final bool hasData = totals.incomeRial > 0 || totals.expenseRial > 0;
-
-    final String title = _mode == 'month'
-        ? jalaliMonthYear(JalaliDate(_jy, _jm, 1), l10n: l10n, fa: fa)
-        : (fa ? toPersianDigits('$_jy') : '$_jy');
 
     // Donut slices: top five categories, the rest folded into "Other".
     final List<DonutSliceData> slices = <DonutSliceData>[];
@@ -92,7 +124,7 @@ class _ReportsPageState extends State<ReportsPage> {
       if (i < 5) {
         slices.add(DonutSliceData(value: ct.totalRial.toDouble(), color: color));
         lines.add(_CatLine(
-          name: cat?.name ?? l10n.noCategory,
+          name: cat == null ? l10n.noCategory : localizedCategoryName(l10n, cat),
           color: color,
           icon: cat?.iconKey ?? 'other',
           amountRial: ct.totalRial,
@@ -116,31 +148,63 @@ class _ReportsPageState extends State<ReportsPage> {
     // Trend bars.
     final List<BarGroup> bars = <BarGroup>[];
     if (_mode == 'month') {
-      for (int i = 5; i >= 0; i--) {
-        final List<int> ym = normalizeJalaliMonth(_jy, _jm - i);
-        final Totals t = totalsBetween(
-          ledger.transactions,
-          dateKey(jalaliMonthStart(ym[0], ym[1])),
-          dateKey(jalaliNextMonthStart(ym[0], ym[1])),
-        );
-        bars.add(BarGroup(
-          label: shortMonthName(jalaliMonthName(l10n, ym[1])),
-          income: t.incomeRial.toDouble(),
-          expense: t.expenseRial.toDouble(),
-        ));
+      if (jalali) {
+        final JalaliDate j = gregorianToJalali(_anchor);
+        for (int i = 5; i >= 0; i--) {
+          final List<int> ym = normalizeJalaliMonth(j.year, j.month - i);
+          final Totals t = totalsBetween(
+            ledger.transactions,
+            dateKey(jalaliMonthStart(ym[0], ym[1])),
+            dateKey(jalaliNextMonthStart(ym[0], ym[1])),
+          );
+          bars.add(BarGroup(
+            label: shortMonthName(jalaliMonthName(l10n, ym[1])),
+            income: t.incomeRial.toDouble(),
+            expense: t.expenseRial.toDouble(),
+          ));
+        }
+      } else {
+        for (int i = 5; i >= 0; i--) {
+          final DateTime m = DateTime(_anchor.year, _anchor.month - i, 1);
+          final Totals t = totalsBetween(
+            ledger.transactions,
+            dateKey(m),
+            dateKey(DateTime(m.year, m.month + 1, 1)),
+          );
+          bars.add(BarGroup(
+            label: shortMonthName(gregorianMonthName(l10n, m.month)),
+            income: t.incomeRial.toDouble(),
+            expense: t.expenseRial.toDouble(),
+          ));
+        }
       }
     } else {
-      for (int m = 1; m <= 12; m++) {
-        final Totals t = totalsBetween(
-          ledger.transactions,
-          dateKey(jalaliMonthStart(_jy, m)),
-          dateKey(jalaliNextMonthStart(_jy, m)),
-        );
-        bars.add(BarGroup(
-          label: shortMonthName(jalaliMonthName(l10n, m)),
-          income: t.incomeRial.toDouble(),
-          expense: t.expenseRial.toDouble(),
-        ));
+      if (jalali) {
+        for (int m = 1; m <= 12; m++) {
+          final Totals t = totalsBetween(
+            ledger.transactions,
+            dateKey(jalaliMonthStart(year, m)),
+            dateKey(jalaliNextMonthStart(year, m)),
+          );
+          bars.add(BarGroup(
+            label: shortMonthName(jalaliMonthName(l10n, m)),
+            income: t.incomeRial.toDouble(),
+            expense: t.expenseRial.toDouble(),
+          ));
+        }
+      } else {
+        for (int m = 1; m <= 12; m++) {
+          final Totals t = totalsBetween(
+            ledger.transactions,
+            dateKey(DateTime(year, m, 1)),
+            dateKey(DateTime(year, m + 1, 1)),
+          );
+          bars.add(BarGroup(
+            label: shortMonthName(gregorianMonthName(l10n, m)),
+            income: t.incomeRial.toDouble(),
+            expense: t.expenseRial.toDouble(),
+          ));
+        }
       }
     }
 
@@ -366,7 +430,7 @@ class _ReportsPageState extends State<ReportsPage> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              ledger.categoryById(incCats[i].categoryId)?.name ?? l10n.noCategory,
+                              _categoryLabel(ledger.categoryById(incCats[i].categoryId), l10n),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
@@ -387,6 +451,13 @@ class _ReportsPageState extends State<ReportsPage> {
         ],
       ],
     );
+  }
+
+  String _categoryLabel(Category? cat, AppLocalizations l10n) {
+    if (cat == null) {
+      return l10n.noCategory;
+    }
+    return localizedCategoryName(l10n, cat);
   }
 }
 

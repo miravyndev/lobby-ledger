@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../controller/ledger_controller.dart';
+import '../data/models.dart';
 import '../domain/backup_crypto.dart';
 import '../domain/csv_codec.dart';
 import '../platform/native_bridge.dart';
@@ -88,7 +89,10 @@ class _BackupPageState extends State<BackupPage> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      final String csv = context.ledger.buildTransactionsCsv();
+      final String csv = context.ledger.buildTransactionsCsv(
+        accountName: (Account a) => localizedAccountName(l10n, a),
+        categoryName: (Category c) => localizedCategoryName(l10n, c),
+      );
       final File file = await _writeExport('lobby-ledger-${_stamp()}.csv', csv);
       final bool shared = await NativeBridge.shareFile(file.path, mime: 'text/csv', title: 'Lobby Ledger CSV');
       if (mounted) {

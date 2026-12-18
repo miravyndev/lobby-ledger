@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 
 class LedgerDatabase {
   static const String fileName = 'lobby_ledger.db';
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   static Future<Database> open() async {
     final String dir = await getDatabasesPath();
@@ -15,6 +15,7 @@ class LedgerDatabase {
       path,
       version: schemaVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -23,6 +24,7 @@ class LedgerDatabase {
       CREATE TABLE accounts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
+        builtin_key TEXT,
         type TEXT NOT NULL,
         icon_key TEXT NOT NULL,
         color INTEGER NOT NULL,
@@ -36,6 +38,7 @@ class LedgerDatabase {
       CREATE TABLE categories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
+        builtin_key TEXT,
         kind TEXT NOT NULL,
         icon_key TEXT NOT NULL,
         color INTEGER NOT NULL,
@@ -115,5 +118,12 @@ class LedgerDatabase {
         value TEXT NOT NULL
       )
     ''');
+  }
+
+  static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE accounts ADD COLUMN builtin_key TEXT');
+      await db.execute('ALTER TABLE categories ADD COLUMN builtin_key TEXT');
+    }
   }
 }

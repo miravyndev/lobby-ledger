@@ -139,6 +139,40 @@ void main() {
       expect(rows[3][11], 'work, food');
     });
 
+    test('TRY rows keep two decimals and name resolvers localize built-ins', () {
+      const LedgerTx tx = LedgerTx(
+        kind: 'expense',
+        accountId: 1,
+        categoryId: 10,
+        amount: 1050,
+        currency: 'TRY',
+        fxRate: 2000,
+        amountRial: 21000,
+        date: '2026-12-18',
+      );
+      const Map<int, Account> acc = <int, Account>{
+        1: Account(id: 1, name: 'نقدی', builtinKey: 'cash', type: 'cash', iconKey: 'cash', color: 0),
+      };
+      const Map<int, Category> cats = <int, Category>{
+        10: Category(id: 10, name: 'خوراک', builtinKey: 'food', kind: 'expense', iconKey: 'food', color: 0),
+      };
+      final String csv = exportTransactionsCsv(
+        <LedgerTx>[tx],
+        acc,
+        cats,
+        accountName: (Account a) => a.builtinKey == 'cash' ? 'Cash' : a.name,
+        categoryName: (Category c) => c.builtinKey == 'food' ? 'Food' : c.name,
+      );
+      final List<List<String>> rows = CsvCodec.parse(csv);
+      expect(rows.length, 2);
+      expect(rows[1][2], '10.50');
+      expect(rows[1][3], 'TRY');
+      expect(rows[1][4], '2000');
+      expect(rows[1][5], '21000');
+      expect(rows[1][6], 'Cash');
+      expect(rows[1][7], 'Food');
+    });
+
     test('parseTransactionsCsv reads the export back', () {
       final String csv = exportTransactionsCsv(txs, accounts, categories);
       final List<CsvTxRow> rows = parseTransactionsCsv(csv);
@@ -246,6 +280,7 @@ void main() {
       expect(back.exportedAt, 1734500000000);
       expect(back.accounts.length, 2);
       expect(back.accounts[0].name, 'Wallet');
+      expect(back.accounts[0].builtinKey, isNull);
       expect(back.accounts[0].openingBalance, 50000);
       expect(back.accounts[1].archived, isTrue);
       expect(back.categories.single.name, 'Food');
@@ -298,6 +333,7 @@ void main() {
       expect(amountForCsv(125000, kIrt), '125000');
       expect(amountForCsv(1250, kUsd), '12.50');
       expect(amountForCsv(1, kUsd), '0.01');
+      expect(amountForCsv(1050, kTry), '10.50');
     });
   });
 
@@ -321,5 +357,34 @@ void main() {
     final BackupSnapshot back = parseBackupJson(json);
     expect(back.transactions.single.note, 'ناهار با سارا');
     expect(utf8.encode(json).isNotEmpty, isTrue);
+  });
+
+  test('builtin keys survive a backup round trip', () {
+    const Account account = Account(
+      id: 1,
+      name: 'نقدی',
+      builtinKey: 'cash',
+      type: 'cash',
+      iconKey: 'cash',
+      color: 0,
+    );
+    const Category category = Category(
+      id: 2,
+      name: 'خوراک',
+      builtinKey: 'food',
+      kind: 'expense',
+      iconKey: 'food',
+      color: 0,
+    );
+    final BackupSnapshot back = parseBackupJson(encodeBackupJson(const BackupSnapshot(
+      accounts: <Account>[account],
+      categories: <Category>[category],
+      transactions: <LedgerTx>[],
+      budgets: <Budget>[],
+      debts: <Debt>[],
+      recurring: <RecurringRule>[],
+    )));
+    expect(back.accounts.single.builtinKey, 'cash');
+    expect(back.categories.single.builtinKey, 'food');
   });
 }

@@ -5,6 +5,7 @@ class Account {
   const Account({
     this.id,
     required this.name,
+    this.builtinKey,
     required this.type,
     required this.iconKey,
     required this.color,
@@ -16,6 +17,10 @@ class Account {
 
   final int? id;
   final String name;
+
+  /// Stable key for a seeded account (cash, bank, wallet, card); null for a
+  /// user-created or renamed one. The UI maps it to the current language.
+  final String? builtinKey;
 
   /// cash, bank, wallet or card.
   final String type;
@@ -33,6 +38,7 @@ class Account {
   Account copyWith({
     int? id,
     String? name,
+    String? builtinKey,
     String? type,
     String? iconKey,
     int? color,
@@ -44,6 +50,7 @@ class Account {
     return Account(
       id: id ?? this.id,
       name: name ?? this.name,
+      builtinKey: builtinKey ?? this.builtinKey,
       type: type ?? this.type,
       iconKey: iconKey ?? this.iconKey,
       color: color ?? this.color,
@@ -58,6 +65,7 @@ class Account {
     return <String, Object?>{
       if (id != null) 'id': id,
       'name': name,
+      'builtin_key': builtinKey,
       'type': type,
       'icon_key': iconKey,
       'color': color,
@@ -72,6 +80,7 @@ class Account {
     return Account(
       id: (m['id'] as num?)?.toInt(),
       name: (m['name'] as String?) ?? '',
+      builtinKey: m['builtin_key'] as String?,
       type: (m['type'] as String?) ?? 'cash',
       iconKey: (m['icon_key'] as String?) ?? 'cash',
       color: (m['color'] as num?)?.toInt() ?? 0xFFFFB547,
@@ -87,6 +96,7 @@ class Category {
   const Category({
     this.id,
     required this.name,
+    this.builtinKey,
     required this.kind,
     required this.iconKey,
     required this.color,
@@ -96,6 +106,10 @@ class Category {
 
   final int? id;
   final String name;
+
+  /// Stable key for a seeded category (food, transport, ...); null for a
+  /// user-created or renamed one. The UI maps it to the current language.
+  final String? builtinKey;
 
   /// expense or income.
   final String kind;
@@ -107,6 +121,7 @@ class Category {
   Category copyWith({
     int? id,
     String? name,
+    String? builtinKey,
     String? kind,
     String? iconKey,
     int? color,
@@ -116,6 +131,7 @@ class Category {
     return Category(
       id: id ?? this.id,
       name: name ?? this.name,
+      builtinKey: builtinKey ?? this.builtinKey,
       kind: kind ?? this.kind,
       iconKey: iconKey ?? this.iconKey,
       color: color ?? this.color,
@@ -128,6 +144,7 @@ class Category {
     return <String, Object?>{
       if (id != null) 'id': id,
       'name': name,
+      'builtin_key': builtinKey,
       'kind': kind,
       'icon_key': iconKey,
       'color': color,
@@ -140,6 +157,7 @@ class Category {
     return Category(
       id: (m['id'] as num?)?.toInt(),
       name: (m['name'] as String?) ?? '',
+      builtinKey: m['builtin_key'] as String?,
       kind: (m['kind'] as String?) ?? 'expense',
       iconKey: (m['icon_key'] as String?) ?? 'other',
       color: (m['color'] as num?)?.toInt() ?? 0xFFFFB547,

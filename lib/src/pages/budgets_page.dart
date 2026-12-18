@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
-import '../domain/jalali.dart';
 import '../domain/ledger_math.dart';
 import '../domain/money.dart';
 import '../theme/theme.dart';
@@ -33,7 +32,6 @@ class BudgetsPage extends StatelessWidget {
     final bool fa = context.isFa;
     final Color accent = Theme.of(context).colorScheme.primary;
     final DateTime now = DateTime.now();
-    final JalaliDate jNow = gregorianToJalali(now);
 
     final List<BudgetProgress> progress = ledger.budgets
         .map((Budget b) => budgetProgress(b, ledger.transactions, now))
@@ -67,7 +65,7 @@ class BudgetsPage extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          jalaliMonthYear(jNow, l10n: l10n, fa: fa),
+          monthYearLabel(now, l10n: l10n, fa: fa, dateStyle: ledger.dateStyle),
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 16),
@@ -173,7 +171,7 @@ class _BudgetCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      cat?.name ?? l10n.noCategory,
+                      cat == null ? l10n.noCategory : localizedCategoryName(l10n, cat),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -354,7 +352,7 @@ class _BudgetEditorSheetState extends State<BudgetEditorSheet> {
               children: <Widget>[
                 for (final Category c in cats)
                   ChoicePill(
-                    label: c.name,
+                    label: localizedCategoryName(l10n, c),
                     icon: categoryIcon(c.iconKey),
                     color: Color(c.color),
                     selected: _categoryId == c.id,

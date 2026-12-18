@@ -25,9 +25,10 @@ const LedgerCurrency kIrt = LedgerCurrency('IRT', 0, 10);
 const LedgerCurrency kUsd = LedgerCurrency('USD', 2, 0);
 const LedgerCurrency kEur = LedgerCurrency('EUR', 2, 0);
 const LedgerCurrency kAed = LedgerCurrency('AED', 2, 0);
+const LedgerCurrency kTry = LedgerCurrency('TRY', 2, 0);
 
 const List<LedgerCurrency> kBaseCurrencies = <LedgerCurrency>[kIrt, kIrr];
-const List<LedgerCurrency> kForeignCurrencies = <LedgerCurrency>[kUsd, kEur, kAed];
+const List<LedgerCurrency> kForeignCurrencies = <LedgerCurrency>[kUsd, kEur, kAed, kTry];
 
 /// The currency code used when the user types an amount in the display unit.
 String currencyCodeForUnit(String unit) => unit == 'rial' ? 'IRR' : 'IRT';

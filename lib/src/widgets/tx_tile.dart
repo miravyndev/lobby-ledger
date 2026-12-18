@@ -33,7 +33,7 @@ class TxTile extends StatelessWidget {
         ? Icons.swap_horiz_rounded
         : categoryIcon(cat?.iconKey ?? 'other');
 
-    final String title = isTransfer ? l10n.transfer : (cat?.name ?? l10n.noCategory);
+    final String title = isTransfer ? l10n.transfer : (cat == null ? l10n.noCategory : localizedCategoryName(l10n, cat));
     final List<String> bits = <String>[];
     if (tx.payee.trim().isNotEmpty) {
       bits.add(tx.payee.trim());
@@ -44,9 +44,9 @@ class TxTile extends StatelessWidget {
     if (bits.isEmpty) {
       if (isTransfer) {
         final Account? to = ledger.accountById(tx.transferAccountId);
-        bits.add('${acc?.name ?? ''} ← ${to?.name ?? ''}');
+        bits.add('${acc == null ? '' : localizedAccountName(l10n, acc)} ← ${to == null ? '' : localizedAccountName(l10n, to)}');
       } else {
-        bits.add(acc?.name ?? '');
+        bits.add(acc == null ? '' : localizedAccountName(l10n, acc));
       }
     }
     final String subtitle = bits.join(' · ');
