@@ -13,7 +13,7 @@ void main() {
     );
     // Toman itself is 10 Rial.
     expect(convertAmount(amount: 1, fromRial: 2865000, toRial: 10), closeTo(286500, 0.001));
-    expect(convertAmount(amount: 1000, fromRial: 10, toRial: 2865000), closeTo(3.4904, 0.001));
+    expect(convertAmount(amount: 1000000, fromRial: 10, toRial: 2865000), closeTo(3.4904, 0.001));
     expect(convertAmount(amount: 100, fromRial: 100, toRial: 0), 0);
     expect(convertAmount(amount: 0, fromRial: 100, toRial: 50), 0);
   });
